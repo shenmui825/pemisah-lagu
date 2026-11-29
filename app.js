@@ -1,7 +1,7 @@
 import { detectChords, chordLabel, prefersFlats, segmentAt } from './chords.js';
 import { effectiveGains, mixDown, encodeWav, encodeMp3, peaks, fmtTime, safeName } from './audio-utils.js';
 
-const VERSION = 'v22';
+const VERSION = 'v23';
 const SR = 44100;
 const NAMES = { vocals: 'Vokal', drums: 'Dram', bass: 'Bass', guitar: 'Gitar', piano: 'Piano', other: 'Lain-lain' };
 const MODELS = {
@@ -289,12 +289,8 @@ function buildMixerUI() {
     const d = document.createElement('div');
     d.className = 'stem';
     d.innerHTML = `<button class="ic" data-m aria-label="Bisu ${s.name}">${ICONS[s.key] || '🎶'}</button>
-      <div class="mid"><div class="nm">${s.name}</div><input type="range" min="0" max="1.5" step="0.01" value="1" aria-label="Kelantangan ${s.name}"></div>
-      <button class="s" data-s>S</button>
-      <button class="dl" data-d aria-label="Simpan ${s.name}">⬇</button>`;
+      <div class="mid"><div class="nm">${s.name}</div><input type="range" min="0" max="1.5" step="0.01" value="1" aria-label="Kelantangan ${s.name}"></div>`;
     d.querySelector('[data-m]').onclick = () => { states[i].mute = !states[i].mute; applyGains(); };
-    d.querySelector('[data-s]').onclick = () => { states[i].solo = !states[i].solo; applyGains(); };
-    d.querySelector('[data-d]').onclick = () => exportStem(i);
     d.querySelector('input').oninput = e => { states[i].vol = +e.target.value; applyGains(); };
     el.stems.appendChild(d);
     if (raw) {
@@ -311,7 +307,6 @@ function applyGains() {
   g.forEach((v, i) => { if (gains[i]) gains[i].gain.value = v; });
   [...el.stems.children].forEach((d, i) => {
     d.querySelector('[data-m]').classList.toggle('off', g[i] === 0);
-    d.querySelector('[data-s]').classList.toggle('on', states[i].solo);
   });
 }
 
