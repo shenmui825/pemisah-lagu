@@ -85,6 +85,33 @@ canvas{width:100%;height:78px;display:block;background:var(--bg);border-radius:1
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;margin-top:10px}
 .list button{padding:6px 4px;font-size:15px;font-weight:700;border-radius:10px}
 .list button small{display:block;font-weight:400;font-size:10px;color:var(--dim)}
+
+/* tab Tone */
+#p-tone select,#p-tone input[type=text]{font:inherit;color:var(--txt);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:7px 9px;max-width:100%}
+#p-tone select{min-width:170px;flex:1 1 170px}
+#p-tone input.tin{width:76px;text-align:center}
+#p-tone input.tname{flex:1 1 200px;min-width:150px}
+#p-tone input[type=range]{accent-color:var(--acc)}
+#tWave{height:120px;cursor:crosshair}
+#tChart{height:170px;cursor:default}
+.tchip{border-radius:999px;padding:6px 14px}
+.t-meter{height:12px;background:var(--bg);border:1px solid var(--line);border-radius:7px;overflow:hidden;flex:1 1 140px;min-width:120px}
+.t-meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .05s}
+.t-score{display:flex;align-items:center;gap:16px;margin:2px 0 10px}
+.t-big{font-size:44px;font-weight:700;line-height:1}
+.t-big small{font-size:18px;color:var(--dim);font-weight:500}
+.t-lab{font-size:15px;font-weight:600}
+.t-parts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
+.t-part{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--dim)}
+.t-part b{display:block;font-size:20px;color:var(--txt)}
+.t-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--dim);margin:6px 0}
+.t-legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+ul.t-tips{margin:10px 0 0;padding-left:20px}
+ul.t-tips li{margin:5px 0}
+.t-note{font-size:13px;color:#f5b942;margin:6px 0}
+.t-warn{color:var(--bad)}
+.t-empty{color:var(--dim);font-size:13px;padding:10px 2px}
+@media(min-width:620px){.t-parts{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
@@ -155,6 +182,56 @@ canvas{width:100%;height:78px;display:block;background:var(--bg);border-radius:1
     </div>
   </div>
 
+  <!-- TONE -->
+  <div class="pane hidden" id="p-tone">
+    <div class="card">
+      <h2>1 · Rujukan tone</h2>
+      <div class="row">
+        <select id="tSrc" aria-label="Sumber rujukan"></select>
+        <button id="tFileBtn" class="hidden">Pilih fail</button>
+        <input type="file" id="tFile" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg" hidden>
+      </div>
+      <div class="dim" id="tSrcInfo" style="margin:6px 0"></div>
+      <canvas id="tWave"></canvas>
+      <div class="row" style="margin-top:10px">
+        <button class="tchip on" data-tt="lead">Lead (solo)</button>
+        <button class="tchip" data-tt="rhythm">Rhythm</button>
+        <span class="dim">A</span><input id="tA" class="tin" type="text" value="0:00.0">
+        <span class="dim">B</span><input id="tB" class="tin" type="text" value="0:00.0">
+        <span class="dim" id="tLen"></span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="tTake" disabled>Ambil A–B pemain</button>
+        <button id="tPlay" disabled>▶ Dengar</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input id="tName" class="tname" type="text" placeholder="Nama profil" aria-label="Nama profil">
+        <button class="pri" id="tSave" disabled>Simpan profil</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <select id="tProf" aria-label="Profil tersimpan"></select>
+        <button id="tDel" disabled>Padam</button>
+      </div>
+      <div class="dim" id="tProfInfo" style="margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <h2>2 · Patch kau</h2>
+      <div class="row"><button id="tFindDev">Cari input audio</button><select id="tDev" aria-label="Input audio"><option value="">Lalai sistem</option></select></div>
+      <div class="row" style="margin-top:8px"><button id="tLevel">Uji paras</button><div class="t-meter"><i id="tMeterBar"></i></div><span class="dim" id="tPeak">—</span></div>
+      <div class="row" style="margin-top:8px"><span class="dim">Tempoh</span><input id="tDur" type="range" min="5" max="30" value="12"><span class="dim" id="tDurTxt">12 s</span><button class="pri" id="tRec">● Rakam</button></div>
+      <div class="dim" id="tRecStatus" style="margin-top:8px">Tiada rakaman lagi. Tutup monitor langsung (direct monitor) jika ada, supaya tiada bunyi bergema. Rakam di laptop dengan multi-effect disambung USB.</div>
+      <div class="row" style="margin-top:8px">
+        <button id="tMineBtn" onclick="document.getElementById('tMineFile').click()">Atau muat fail rakaman</button>
+        <input type="file" id="tMineFile" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg" hidden>
+        <button id="tPlayMine" disabled>▶ Dengar rakaman</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>3 · Keputusan <span class="dim" id="tVs" style="text-transform:none;letter-spacing:0"></span></h2>
+      <div id="tResult"></div>
+    </div>
+  </div>
+
   <!-- SIMPAN -->
   <div class="pane hidden" id="p-save">
     <div class="card">
@@ -197,10 +274,12 @@ canvas{width:100%;height:78px;display:block;background:var(--bg);border-radius:1
 <nav class="tabs"><div>
   <button data-tab="mix" class="on"><i>🎚</i>Mixer</button>
   <button data-tab="chord"><i>🎼</i>Chord</button>
+  <button data-tab="tone"><i>🎛</i>Tone</button>
   <button data-tab="save"><i>💾</i>Simpan</button>
   <button data-tab="set"><i>⚙️</i>Tetapan</button>
 </div></nav>
 <script src="lib/lame.min.js"></script>
-<script type="module" src="app.js?v=20"></script>
+<script type="module" src="app.js?v=21"></script>
+<script type="module" src="tone.js?v=21"></script>
 </body>
 </html>

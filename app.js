@@ -1,7 +1,7 @@
 import { detectChords, chordLabel, prefersFlats, segmentAt } from './chords.js';
 import { effectiveGains, mixDown, encodeWav, encodeMp3, peaks, fmtTime, safeName } from './audio-utils.js';
 
-const VERSION = 'v20';
+const VERSION = 'v21';
 const SR = 44100;
 const NAMES = { vocals: 'Vokal', drums: 'Dram', bass: 'Bass', guitar: 'Gitar', piano: 'Piano', other: 'Lain-lain' };
 const MODELS = {
@@ -38,6 +38,10 @@ let ac = null, gains = [], buffers = [], sources = [];
 let playing = false, startAt = 0, offsetAt = 0, pos = 0, dur = 0;
 let loopA = null, loopB = null, loopOn = false;
 let peakData = null, raf = 0, wake = null;
+
+// Dedah keadaan untuk tab Tone (tone.js)
+window.stemjam = { getSong: () => song, getRaw: () => raw, getKind: () => kind, getLoop: () => ({ a: loopA, b: loopB }), pause: () => stopPlayback() };
+const emit = n => document.dispatchEvent(new CustomEvent('stemjam:' + n));
 
 // ---------- util UI ----------
 const diag = () => [VERSION, kind, 'WebGPU ' + (navigator.gpu ? 'ada' : 'tiada'), 'RAM ' + (navigator.deviceMemory || '?') + 'GB', 'CPU ' + (navigator.hardwareConcurrency || '?')].join(' · ');
@@ -144,6 +148,7 @@ async function loadFile(f) {
     el.btnChord.disabled = false; el.chordStatus.textContent = 'Tekan “Kesan chord”.'; el.chordSrc.textContent = '';
     setSepState();
     setStatus('');
+    emit('song');
   } catch (e) {
     setStatus('');
     showErr('Tak dapat baca fail audio ini. Cuba MP3/WAV/M4A lain.');
@@ -210,6 +215,7 @@ function finishSeparate(res) {
   } catch (e) {}
   setupPlayer(false, pos);
   setSepState();
+  emit('separated');
   if (chords) runChords(true);
 }
 
@@ -530,7 +536,7 @@ el.wav.onclick = () => exportMix('wav');
 // ---------- tab ----------
 document.querySelectorAll('.tabs [data-tab]').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs [data-tab]').forEach(x => x.classList.toggle('on', x === b));
-  ['mix', 'chord', 'save', 'set'].forEach(t => $('#p-' + t).classList.toggle('hidden', t !== b.dataset.tab));
+  ['mix', 'chord', 'tone', 'save', 'set'].forEach(t => $('#p-' + t).classList.toggle('hidden', t !== b.dataset.tab));
 });
 
 // ---------- mula ----------
