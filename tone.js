@@ -102,15 +102,15 @@ function buildPeaks() {
 }
 function draw(playT) {
   const r = cv.getBoundingClientRect(), w = r.width, h = r.height; if (!w) return;
-  g.clearRect(0, 0, w, h); g.fillStyle = '#0b1416'; g.fillRect(0, 0, w, h);
+  g.clearRect(0, 0, w, h); g.fillStyle = '#120e0a'; g.fillRect(0, 0, w, h);
   if (!T.mono) { g.fillStyle = '#8fb0b0'; g.font = '14px system-ui'; g.fillText('Pilih sumber rujukan untuk lihat gelombang', 14, h / 2 + 5); return; }
   if (!T.peaks) buildPeaks();
   const D = dur(), mid = h / 2, xa = T.A / D * w, xb = T.B / D * w;
-  g.fillStyle = 'rgba(45,212,191,.22)'; g.fillRect(Math.min(xa, xb), 0, Math.abs(xb - xa), h);
-  g.strokeStyle = '#3b6068'; g.lineWidth = 1; g.beginPath();
+  g.fillStyle = 'rgba(240,138,36,.22)'; g.fillRect(Math.min(xa, xb), 0, Math.abs(xb - xa), h);
+  g.strokeStyle = '#6b5340'; g.lineWidth = 1; g.beginPath();
   for (let px = 0; px < T.peaks.length / 2; px++) { g.moveTo(px + .5, mid + T.peaks[px * 2] * mid * .9); g.lineTo(px + .5, mid + T.peaks[px * 2 + 1] * mid * .9); }
   g.stroke();
-  g.strokeStyle = '#2dd4bf'; g.beginPath();
+  g.strokeStyle = '#f08a24'; g.beginPath();
   for (let px = Math.floor(Math.min(xa, xb)); px < Math.max(xa, xb) && px < T.peaks.length / 2; px++) { g.moveTo(px + .5, mid + T.peaks[px * 2] * mid * .9); g.lineTo(px + .5, mid + T.peaks[px * 2 + 1] * mid * .9); }
   g.stroke();
   g.fillStyle = '#8fb0b0'; g.font = '11px system-ui';

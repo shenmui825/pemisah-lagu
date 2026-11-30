@@ -1,6 +1,6 @@
 import { effectiveGains, mixDown, fitPeak, encodeWav, encodeMp3, peaks, fmtTime, safeName } from './audio-utils.js';
 
-const VERSION = 'v28';
+const VERSION = 'v29';
 const SR = 44100;
 const NAMES = { vocals: 'Vokal', drums: 'Dram', bass: 'Bass', guitar: 'Gitar', piano: 'Piano', other: 'Lain-lain' };
 const MODELS = {
@@ -401,7 +401,7 @@ function buildWave(W, H) {
     for (let i = 0; i < n; i++) { const x = (i / n) * W, h = Math.max(2, peakData[i] * H * 0.95); g.fillRect(x, (H - h) / 2, Math.max(1, W / n - 1), h); }
     return c;
   };
-  wfGrey = mk('#3b6068'); wfTeal = mk('#2dd4bf'); wfKey = W + 'x' + H + ':' + peakData.length + ':' + (peakData[0] || 0);
+  wfGrey = mk('#6b5340'); wfTeal = mk('#f08a24'); wfKey = W + 'x' + H + ':' + peakData.length + ':' + (peakData[0] || 0);
 }
 function draw() {
   const W = el.wave.width, H = el.wave.height;
@@ -414,7 +414,7 @@ function draw() {
   ctx2d.clearRect(0, 0, W, H);
   if (loopA != null) {
     const x1 = (loopA / dur) * W, x2 = loopB != null ? (loopB / dur) * W : x1 + 2;
-    ctx2d.fillStyle = loopOn ? 'rgba(163,230,53,.25)' : 'rgba(45,212,191,.2)';
+    ctx2d.fillStyle = loopOn ? 'rgba(163,230,53,.25)' : 'rgba(240,138,36,.2)';
     ctx2d.fillRect(x1, 0, Math.max(2, x2 - x1), H);
   }
   ctx2d.drawImage(wfGrey, 0, 0);
