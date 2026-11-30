@@ -1,8 +1,6 @@
-import { detectChords, chordLabel, prefersFlats, segmentAt, quantizeChords } from './chords.js';
-import { detectBeats } from './beats.js';
 import { effectiveGains, mixDown, fitPeak, encodeWav, encodeMp3, peaks, fmtTime, safeName } from './audio-utils.js';
 
-const VERSION = 'v25';
+const VERSION = 'v26';
 const SR = 44100;
 const NAMES = { vocals: 'Vokal', drums: 'Dram', bass: 'Bass', guitar: 'Gitar', piano: 'Piano', other: 'Lain-lain' };
 const MODELS = {
@@ -26,8 +24,6 @@ const el = {
   play: $('#btnPlay'), back: $('#btnBack'), fwd: $('#btnFwd'), A: $('#btnA'), B: $('#btnB'), loop: $('#btnLoop'), clr: $('#btnClr'),
   stems: $('#stems'), stemBtns: $('#stemBtns'), mp3: $('#btnMp3'), wav: $('#btnWav'), expStatus: $('#expStatus'),
   songName: $('#songName'), songSub: $('#songSub'), mixCard: $('#mixCard'),
-  strip: $('#strip'), keyInfo: $('#keyInfo'), trVal: $('#trVal'),
-  btnChord: $('#btnChord'), cBarWrap: $('#cBarWrap'), cBar: $('#cBar'), chordStatus: $('#chordStatus'), chordList: $('#chordList'), chordSrc: $('#chordSrc'),
 };
 
 let worker, workerBusy = false;
@@ -139,14 +135,12 @@ async function loadFile(f) {
     const left = buf.getChannelData(0).slice();
     const right = (buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)).slice();
     song = { left, right, name: f.name, seconds: buf.length / buf.sampleRate };
-    raw = null; chords = null; tr = 0; layout = '6';
+    raw = null; layout = '6';
     el.songName.textContent = f.name.replace(/\.[^.]+$/, '');
     el.songSub.textContent = fmtTime(song.seconds) + (song.seconds > 600 ? ' · lagu panjang, memori telefon mungkin tak cukup' : '');
     STEMS = [{ key: 'mix', name: 'Lagu asal' }];
     stems = [{ left, right }];
     setupPlayer(false);
-    renderChords(); renderChordList();
-    el.btnChord.disabled = false; el.chordStatus.textContent = 'Tekan “Kesan chord”.'; el.chordSrc.textContent = '';
     setSepState();
     setStatus('');
     emit('song');
@@ -217,7 +211,6 @@ function finishSeparate(res) {
   setupPlayer(false, pos);
   setSepState();
   emit('separated');
-  if (chords) runChords(true);
 }
 
 // Susunan 5 stem: Gitar 1 = saluran kiri, Gitar 2 = saluran kanan (hanya bermakna jika gitar di-pan). Jumlah semua stem = asal.
@@ -416,116 +409,15 @@ function draw() {
   }
   ctx2d.fillStyle = '#fff'; ctx2d.fillRect(px - 1, 0, 2, H);
 }
-let lastSeg = -2;
 function tick() {
   if (stems) {
     const t = curPos();
     if (playing && t >= dur - 0.02 && !loopOn) { pos = 0; playing = false; stopSources(); el.play.textContent = '▶'; }
     el.tNow.textContent = fmtTime(playing ? t : pos);
     draw();
-    if (chords?.segments.length) {
-      const si = segmentAt(chords.segments, playing ? t : pos);
-      if (si !== lastSeg) { lastSeg = si; highlightChord(si); }
-    }
   }
   raf = requestAnimationFrame(tick);
 }
-
-// ---------- chord ----------
-let chords = null, tr = 0, baseRes = null, beatInfo = null, lvl = 'medium', bars = [];
-try { lvl = localStorage.getItem('stemjam.lvl') || 'medium'; } catch (e) {}
-const flatsNow = () => chords ? prefersFlats(((chords.key.tonic + tr) % 12 + 12) % 12, chords.key.mode) : false;
-const segLabel = s => chordLabel(s, tr, flatsNow());
-function renderChords() {
-  lastSeg = -2;
-  el.trVal.textContent = tr === 0 ? '±0' : (tr > 0 ? '+' : '') + tr;
-  if (!chords || !chords.segments.length) {
-    el.strip.innerHTML = '<div class="empty">' + (chords ? 'Tiada chord jelas dikesan.' : 'Pilih lagu, kemudian tab <b>Chord</b> → “Kesan chord”.') + '</div>';
-    el.keyInfo.textContent = 'Chord · belum dikesan';
-    return;
-  }
-  const kn = chordLabel({ root: (chords.key.tonic + tr) % 12, type: chords.key.mode === 'min' ? 1 : 0 }, 0, flatsNow());
-  el.keyInfo.innerHTML = 'Kunci dianggar: <b>' + kn.replace(/m$/, ' minor').replace(/^([A-G][b#]?)$/, '$1 major') + '</b>';
-  el.strip.innerHTML = '';
-  chords.segments.forEach((s, i) => {
-    const d = document.createElement('div');
-    d.className = 'cc' + (s.type < 0 ? ' nc' : '');
-    d.innerHTML = segLabel(s) + '<small>' + fmtTime(s.start) + '</small>';
-    d.onclick = () => seek(s.start);
-    el.strip.appendChild(d);
-  });
-}
-function renderGrid() {
-  const g = $('#barGrid'); if (!g) return;
-  g.innerHTML = '';
-  if (!chords) return;
-  const segs = chords.segments;
-  bars.forEach((b, bi) => {
-    const d = document.createElement('div'); d.className = 'bar';
-    const inb = [];
-    segs.forEach((s, si) => { if (s.start >= b.start - 0.02 && s.start < b.end - 0.02) inb.push(si); });
-    if (!inb.length) { const prev = segs.findIndex(s => s.start <= b.start && s.end > b.start + 0.05); if (prev >= 0) inb.push(prev); }
-    d.innerHTML = '<i>' + (bi + 1) + '</i>' + inb.map(si => '<span data-si="' + si + '">' + segLabel(segs[si]) + '</span>').join('');
-    d.onclick = () => seek(b.start);
-    g.appendChild(d);
-  });
-}
-function applyLevel() {
-  if (!baseRes) return;
-  const q = beatInfo && quantizeChords(baseRes, beatInfo, lvl);
-  if (q && q.segments.length) { chords = { ...baseRes, segments: q.segments }; bars = q.bars; }
-  else { chords = baseRes; bars = baseRes.segments.map(s => ({ start: s.start, end: s.end })); }
-  document.querySelectorAll('#lvl button').forEach(b => b.classList.toggle('on', b.dataset.l === lvl));
-  renderChords(); renderChordList(); renderGrid(); emit('chords');
-}
-document.querySelectorAll('#lvl button').forEach(b => b.onclick = () => { lvl = b.dataset.l; try { localStorage.setItem('stemjam.lvl', lvl); } catch (e) {} applyLevel(); });
-
-function renderChordList() {
-  el.chordList.innerHTML = '';
-  if (!chords) return;
-  chords.segments.forEach((s, i) => {
-    const b = document.createElement('button');
-    b.innerHTML = segLabel(s) + '<small>' + fmtTime(s.start) + '</small>';
-    b.onclick = () => seek(s.start);
-    el.chordList.appendChild(b);
-  });
-}
-function highlightChord(si) {
-  const cells = el.strip.children;
-  for (let i = 0; i < cells.length; i++) cells[i].classList.toggle('cur', i === si);
-  const c = cells[si];
-  if (c && c.classList) el.strip.scrollTo({ left: c.offsetLeft - el.strip.clientWidth / 2 + c.offsetWidth / 2 - el.strip.offsetLeft, behavior: 'smooth' });
-  [...el.chordList.children].forEach((b, i) => b.classList.toggle('cur', i === si));
-  document.querySelectorAll('#barGrid .bar').forEach(d => { let on = false; d.querySelectorAll('span').forEach(sp => { const h = +sp.dataset.si === si; sp.classList.toggle('cur', h); if (h) on = true; }); d.classList.toggle('cur', on); if (on && d.scrollIntoView && playing) d.scrollIntoView({ block: 'nearest' }); });
-}
-$('#trUp').onclick = () => { tr = (tr + 1 + 12) % 12; if (tr > 6) tr -= 12; renderChords(); renderChordList(); renderGrid(); };
-$('#trDn').onclick = () => { tr = tr - 1; if (tr < -6) tr += 12; renderChords(); renderChordList(); renderGrid(); };
-
-let chordBusy = false;
-async function runChords(auto) {
-  if (!song || chordBusy) return;
-  chordBusy = true; el.btnChord.disabled = true;
-  el.btnChord.textContent = 'Mengesan… 0%';
-  let L, R, src;
-  if (raw) {
-    const ks = MODELS[kind].keys.filter(k => k !== 'vocals' && k !== 'drums');
-    L = new Float32Array(raw.vocals.left.length); R = new Float32Array(L.length);
-    for (const k of ks) { const s = raw[k]; for (let i = 0; i < L.length; i++) { L[i] += s.left[i]; R[i] += s.right[i]; } }
-    src = 'sumber: stem harmonik (tanpa dram & vokal)';
-  } else { L = song.left; R = song.right; src = 'sumber: lagu asal'; }
-  el.chordStatus.textContent = 'Mengesan chord…'; el.chordSrc.textContent = src;
-  try {
-    const r = await detectChords(L, R, SR, { onProgress: p => { el.btnChord.textContent = 'Mengesan… ' + Math.round(p * 100) + '%'; } });
-    baseRes = r; tr = 0; beatInfo = null;
-    el.btnChord.textContent = 'Mengesan rentak…';
-    try { beatInfo = await detectBeats(L, R, SR); } catch (e) { beatInfo = null; }
-    applyLevel();
-    el.chordStatus.textContent = (beatInfo ? 'Tempo ≈ ' + Math.round(beatInfo.bpm) + ' BPM (4/4). ' : 'Rentak tak dapat dikesan, chord tidak diselaraskan ke bar. ') + chords.segments.length + ' chord. Ketepatan sederhana: semak dengan telinga. Gunakan − / + untuk transpose.';
-  } catch (e) { el.chordStatus.textContent = 'Gagal kesan chord: ' + e.message; }
-  chordBusy = false; el.btnChord.disabled = !song;
-  el.btnChord.textContent = 'Kesan chord';
-}
-el.btnChord.onclick = () => runChords(false);
 
 // ---------- eksport ----------
 function download(blob, name) {
@@ -578,7 +470,7 @@ el.wav.onclick = () => exportMix('wav');
 // ---------- tab ----------
 document.querySelectorAll('.tabs [data-tab]').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs [data-tab]').forEach(x => x.classList.toggle('on', x === b));
-  ['mix', 'chord', 'tone', 'save', 'set'].forEach(t => $('#p-' + t).classList.toggle('hidden', t !== b.dataset.tab));
+  ['mix', 'tone', 'save', 'set'].forEach(t => $('#p-' + t).classList.toggle('hidden', t !== b.dataset.tab));
 });
 
 // ---------- mula ----------
