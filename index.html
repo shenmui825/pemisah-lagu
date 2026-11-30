@@ -32,6 +32,11 @@ a{color:var(--acc)}
 .title small{color:var(--dim);font-size:12px}
 .iconbtn{width:42px;height:42px;padding:0;border-radius:50%;font-size:20px;line-height:1}
 
+#lvl button{flex:1;background:#10292b;color:#8fd9cf}#lvl button.on{background:var(--acc);color:#05201c}
+#barGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.bar{position:relative;min-height:46px;display:flex;align-items:center;justify-content:space-around;gap:4px;padding:16px 4px 6px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-weight:700;font-size:16px;cursor:pointer}
+.bar i{position:absolute;left:6px;top:3px;font-size:10px;font-style:normal;font-weight:400;color:var(--dim)}
+.bar.cur{border-color:var(--acc)}.bar span.cur{color:var(--acc)}
 /* chord strip */
 .chords{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 10px 8px}
 .chead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
@@ -178,6 +183,8 @@ ul.t-tips li{margin:5px 0}
   <div class="pane hidden" id="p-chord">
     <div class="card">
       <button class="pri" id="btnChord" disabled style="width:100%;padding:14px;font-size:16px">Kesan chord</button>
+      <div id="lvl" class="row" style="margin-top:10px"><button data-l="easy">Mudah</button><button data-l="medium">Sederhana</button><button data-l="adv">Lanjutan</button></div>
+      <div id="barGrid"></div>
       <div class="hidden"><div id="cBarWrap"><i id="cBar"></i></div><span id="chordSrc"></span><div id="chordStatus"></div><div id="chordList"></div></div>
     </div>
   </div>
@@ -283,7 +290,7 @@ ul.t-tips li{margin:5px 0}
   <button data-tab="set"><i>⚙️</i>Tetapan</button>
 </div></nav>
 <script src="lib/lame.min.js"></script>
-<script type="module" src="app.js?v=24"></script>
-<script type="module" src="tone.js?v=24"></script>
+<script type="module" src="app.js?v=25"></script>
+<script type="module" src="tone.js?v=25"></script>
 </body>
 </html>

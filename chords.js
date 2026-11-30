@@ -31,7 +31,7 @@ const KMAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 
 const KMIN = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
 
 // ---------- FFT ----------
-function makeFFT(n) {
+export function makeFFT(n) {
   const levels = Math.log2(n);
   const cos = new Float32Array(n / 2), sin = new Float32Array(n / 2);
   for (let i = 0; i < n / 2; i++) { cos[i] = Math.cos(2 * Math.PI * i / n); sin[i] = Math.sin(2 * Math.PI * i / n); }
@@ -225,7 +225,7 @@ export async function detectChords(left, right, sr, opts = {}) {
   }
   if (segments.length) segments[segments.length - 1].end = total;
   onProgress(1);
-  return { segments, key: estimateKey(Array.from(prof)), duration: total, tuning, peaky };
+  return { segments, key: estimateKey(Array.from(prof)), duration: total, tuning, peaky, internal: { cs, bass, frames, HOP, N, fs, path } };
 }
 
 /** Chord pada masa t (saat) → indeks segmen. */
@@ -233,4 +233,73 @@ export function segmentAt(segments, t) {
   let lo = 0, hi = segments.length - 1, ans = 0;
   while (lo <= hi) { const mid = (lo + hi) >> 1; if (segments[mid].start <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
   return ans;
+}
+
+export const NOCHORD_STATE = NS - 1;
+export const LEVELS = {
+  easy: { name: 'Mudah', types: [0, 1], cellBeats: 4 },
+  medium: { name: 'Sederhana', types: [0, 1, 2, 3], cellBeats: 2 },
+  adv: { name: 'Lanjutan', types: [0, 1, 2, 3, 4], cellBeats: 2 },
+};
+
+/**
+ * Kuantisasi chord ke grid rentak. base = hasil detectChords, bt = hasil detectBeats.
+ * Pulangkan { segments, bars:[{start,end}] }.
+ */
+export function quantizeChords(base, bt, level = 'medium') {
+  const L = LEVELS[level], I = base.internal, dur = base.duration;
+  if (!I || !bt) return null;
+  const B = bt.beats, nb = B.length;
+  // fasa bar 4/4: pilih yang paling banyak perubahan chord asal jatuh pada permulaan bar
+  const starts = base.segments.map(s => s.start).filter(t => t > 0.2);
+  const per = bt.period;
+  let phase = 0, bestC = -1;
+  for (let p = 0; p < 4; p++) {
+    let c = 0;
+    for (const t of starts) {
+      let lo = 0, hi = nb - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (B[m] < t) lo = m + 1; else hi = m; }
+      let k = lo; if (k > 0 && Math.abs(B[k - 1] - t) < Math.abs(B[k] - t)) k--;
+      if (Math.abs(B[k] - t) < per * 0.35 && ((k - p) % 4 + 4) % 4 === 0) c++;
+    }
+    if (c > bestC) { bestC = c; phase = p; }
+  }
+  // sempadan sel & bar
+  const bounds = [0], barStarts = [0];
+  for (let k = 0; k < nb; k++) {
+    if (B[k] <= 0.05 || B[k] >= dur - 0.2) continue;
+    const r = ((k - phase) % L.cellBeats + L.cellBeats) % L.cellBeats;
+    if (r === 0) bounds.push(B[k]);
+    if (((k - phase) % 4 + 4) % 4 === 0) barStarts.push(B[k]);
+  }
+  bounds.push(dur); barStarts.push(dur);
+  const { cs, bass, frames, HOP, N, fs, path } = I;
+  const tOfF = t => (t * HOP + N / 2) / fs;
+  const NT_ = TYPES.length;
+  const out = []; let prevState = -1;
+  for (let c = 0; c < bounds.length - 1; c++) {
+    const t0 = bounds[c], t1 = bounds[c + 1];
+    if (t1 - t0 < 0.15) continue;
+    const f0 = Math.max(0, Math.ceil((t0 * fs - N / 2) / HOP)), f1 = Math.min(frames, Math.ceil((t1 * fs - N / 2) / HOP));
+    if (f1 <= f0) continue;
+    const v = new Float32Array(12), bv = new Float32Array(12); let nc = 0;
+    for (let f = f0; f < f1; f++) { for (let i = 0; i < 12; i++) { v[i] += cs[f * 12 + i]; bv[i] += bass[f * 12 + i]; } if (path[f] === NOCHORD_STATE) nc++; }
+    let state;
+    if (nc > (f1 - f0) * 0.6) state = -1;
+    else {
+      let n = 0; for (let i = 0; i < 12; i++) n += v[i] * v[i]; n = Math.sqrt(n) + 1e-9;
+      let bs = 0; for (let i = 0; i < 12; i++) bs += bv[i]; bs += 1e-9;
+      let best = -Infinity; state = -1;
+      for (let r = 0; r < 12; r++) for (const ty of L.types) {
+        const tpl = TEMPLATES[r * NT_ + ty]; let d = 0; for (let i = 0; i < 12; i++) d += v[i] * tpl[i];
+        const sc = d / n + TYPES[ty].bonus + 0.25 * bv[r] / bs + (r * NT_ + ty === prevState ? 0.04 : 0);
+        if (sc > best) { best = sc; state = r * NT_ + ty; }
+      }
+    }
+    prevState = state;
+    const root = state < 0 ? -1 : Math.floor(state / NT_), type = state < 0 ? -1 : state % NT_;
+    const last = out[out.length - 1];
+    if (last && last.root === root && last.type === type) last.end = t1; else out.push({ start: t0, end: t1, root, type });
+  }
+  const bars = []; for (let i = 0; i < barStarts.length - 1; i++) if (barStarts[i + 1] - barStarts[i] > 0.15) bars.push({ start: barStarts[i], end: barStarts[i + 1] });
+  return { segments: out, bars };
 }

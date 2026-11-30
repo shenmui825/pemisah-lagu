@@ -1,7 +1,8 @@
-import { detectChords, chordLabel, prefersFlats, segmentAt } from './chords.js';
+import { detectChords, chordLabel, prefersFlats, segmentAt, quantizeChords } from './chords.js';
+import { detectBeats } from './beats.js';
 import { effectiveGains, mixDown, fitPeak, encodeWav, encodeMp3, peaks, fmtTime, safeName } from './audio-utils.js';
 
-const VERSION = 'v24';
+const VERSION = 'v25';
 const SR = 44100;
 const NAMES = { vocals: 'Vokal', drums: 'Dram', bass: 'Bass', guitar: 'Gitar', piano: 'Piano', other: 'Lain-lain' };
 const MODELS = {
@@ -431,7 +432,8 @@ function tick() {
 }
 
 // ---------- chord ----------
-let chords = null, tr = 0;
+let chords = null, tr = 0, baseRes = null, beatInfo = null, lvl = 'medium', bars = [];
+try { lvl = localStorage.getItem('stemjam.lvl') || 'medium'; } catch (e) {}
 const flatsNow = () => chords ? prefersFlats(((chords.key.tonic + tr) % 12 + 12) % 12, chords.key.mode) : false;
 const segLabel = s => chordLabel(s, tr, flatsNow());
 function renderChords() {
@@ -453,6 +455,31 @@ function renderChords() {
     el.strip.appendChild(d);
   });
 }
+function renderGrid() {
+  const g = $('#barGrid'); if (!g) return;
+  g.innerHTML = '';
+  if (!chords) return;
+  const segs = chords.segments;
+  bars.forEach((b, bi) => {
+    const d = document.createElement('div'); d.className = 'bar';
+    const inb = [];
+    segs.forEach((s, si) => { if (s.start >= b.start - 0.02 && s.start < b.end - 0.02) inb.push(si); });
+    if (!inb.length) { const prev = segs.findIndex(s => s.start <= b.start && s.end > b.start + 0.05); if (prev >= 0) inb.push(prev); }
+    d.innerHTML = '<i>' + (bi + 1) + '</i>' + inb.map(si => '<span data-si="' + si + '">' + segLabel(segs[si]) + '</span>').join('');
+    d.onclick = () => seek(b.start);
+    g.appendChild(d);
+  });
+}
+function applyLevel() {
+  if (!baseRes) return;
+  const q = beatInfo && quantizeChords(baseRes, beatInfo, lvl);
+  if (q && q.segments.length) { chords = { ...baseRes, segments: q.segments }; bars = q.bars; }
+  else { chords = baseRes; bars = baseRes.segments.map(s => ({ start: s.start, end: s.end })); }
+  document.querySelectorAll('#lvl button').forEach(b => b.classList.toggle('on', b.dataset.l === lvl));
+  renderChords(); renderChordList(); renderGrid(); emit('chords');
+}
+document.querySelectorAll('#lvl button').forEach(b => b.onclick = () => { lvl = b.dataset.l; try { localStorage.setItem('stemjam.lvl', lvl); } catch (e) {} applyLevel(); });
+
 function renderChordList() {
   el.chordList.innerHTML = '';
   if (!chords) return;
@@ -469,9 +496,10 @@ function highlightChord(si) {
   const c = cells[si];
   if (c && c.classList) el.strip.scrollTo({ left: c.offsetLeft - el.strip.clientWidth / 2 + c.offsetWidth / 2 - el.strip.offsetLeft, behavior: 'smooth' });
   [...el.chordList.children].forEach((b, i) => b.classList.toggle('cur', i === si));
+  document.querySelectorAll('#barGrid .bar').forEach(d => { let on = false; d.querySelectorAll('span').forEach(sp => { const h = +sp.dataset.si === si; sp.classList.toggle('cur', h); if (h) on = true; }); d.classList.toggle('cur', on); if (on && d.scrollIntoView && playing) d.scrollIntoView({ block: 'nearest' }); });
 }
-$('#trUp').onclick = () => { tr = (tr + 1 + 12) % 12; if (tr > 6) tr -= 12; renderChords(); renderChordList(); };
-$('#trDn').onclick = () => { tr = tr - 1; if (tr < -6) tr += 12; renderChords(); renderChordList(); };
+$('#trUp').onclick = () => { tr = (tr + 1 + 12) % 12; if (tr > 6) tr -= 12; renderChords(); renderChordList(); renderGrid(); };
+$('#trDn').onclick = () => { tr = tr - 1; if (tr < -6) tr += 12; renderChords(); renderChordList(); renderGrid(); };
 
 let chordBusy = false;
 async function runChords(auto) {
@@ -488,9 +516,11 @@ async function runChords(auto) {
   el.chordStatus.textContent = 'Mengesan chord…'; el.chordSrc.textContent = src;
   try {
     const r = await detectChords(L, R, SR, { onProgress: p => { el.btnChord.textContent = 'Mengesan… ' + Math.round(p * 100) + '%'; } });
-    chords = r; tr = 0;
-    renderChords(); renderChordList();
-    el.chordStatus.textContent = r.segments.length + ' perubahan chord dikesan. Ketepatan sederhana: semak dengan telinga, terutama chord 7th. Gunakan − / + untuk transpose.';
+    baseRes = r; tr = 0; beatInfo = null;
+    el.btnChord.textContent = 'Mengesan rentak…';
+    try { beatInfo = await detectBeats(L, R, SR); } catch (e) { beatInfo = null; }
+    applyLevel();
+    el.chordStatus.textContent = (beatInfo ? 'Tempo ≈ ' + Math.round(beatInfo.bpm) + ' BPM (4/4). ' : 'Rentak tak dapat dikesan, chord tidak diselaraskan ke bar. ') + chords.segments.length + ' chord. Ketepatan sederhana: semak dengan telinga. Gunakan − / + untuk transpose.';
   } catch (e) { el.chordStatus.textContent = 'Gagal kesan chord: ' + e.message; }
   chordBusy = false; el.btnChord.disabled = !song;
   el.btnChord.textContent = 'Kesan chord';
