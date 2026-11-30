@@ -1,6 +1,6 @@
 import { effectiveGains, mixDown, fitPeak, encodeWav, encodeMp3, peaks, fmtTime, safeName } from './audio-utils.js';
 
-const VERSION = 'v32';
+const VERSION = 'v33';
 const SR = 44100;
 const NAMES = { vocals: 'Vokal', drums: 'Dram', bass: 'Bass', guitar: 'Gitar', piano: 'Piano', other: 'Lain-lain' };
 const MODELS = {
@@ -506,4 +506,23 @@ if ('serviceWorker' in navigator) {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); });
     setInterval(chk, 30 * 60 * 1000);
   }).catch(() => {});
+}
+
+// pasang sebagai app (ikon desktop / skrin utama)
+{
+  let deferred = null;
+  const btn = $('#btnInstall'), msg = $('#instMsg');
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (standalone) { $('#instCard').classList.add('hidden'); }
+  else {
+    btn.classList.add('hidden');
+    msg.textContent = 'Di Chrome/Edge: tekan ikon pasang di hujung bar alamat, atau menu ⋮ → “Pasang StemJam”. Di iPhone: Kongsi → “Tambah ke Skrin Utama”.';
+    addEventListener('beforeinstallprompt', e => {
+      e.preventDefault(); deferred = e;
+      btn.classList.remove('hidden');
+      msg.textContent = 'Pasang StemJam supaya ada ikon sendiri: klik untuk buka tanpa tab pelayar.';
+    });
+    btn.onclick = async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; btn.classList.add('hidden'); };
+    addEventListener('appinstalled', () => { $('#instCard').classList.add('hidden'); });
+  }
 }
