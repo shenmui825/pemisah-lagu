@@ -14,7 +14,7 @@
 html,body{margin:0;background:var(--bg);color:var(--txt);font:600 15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 .app{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(var(--tabh) + env(safe-area-inset-bottom) + 24px)}
 button{background:var(--btn);color:var(--btnt);border:1px solid var(--btn2);border-radius:12px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}
-button:hover{background:#27b768;border-color:#9ff0c4}
+@media (hover:hover){button:hover{background:#27b768;border-color:#9ff0c4}}
 button:disabled{opacity:.4;cursor:not-allowed}
 button.pri{background:linear-gradient(90deg,var(--pri),var(--pri2));color:var(--prit);border:0;font-weight:700}
 button.on{background:#fff;color:#17804a;border-color:#fff}
@@ -251,7 +251,7 @@ ul.t-tips li{margin:5px 0}
   <button data-tab="set"><i>⚙️</i>Tetapan</button>
 </div></nav>
 <script src="lib/lame.min.js"></script>
-<script type="module" src="app.js?v=27"></script>
-<script type="module" src="tone.js?v=27"></script>
+<script type="module" src="app.js?v=28"></script>
+<script type="module" src="tone.js?v=28"></script>
 </body>
 </html>

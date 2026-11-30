@@ -1,6 +1,6 @@
 import { effectiveGains, mixDown, fitPeak, encodeWav, encodeMp3, peaks, fmtTime, safeName } from './audio-utils.js';
 
-const VERSION = 'v27';
+const VERSION = 'v28';
 const SR = 44100;
 const NAMES = { vocals: 'Vokal', drums: 'Dram', bass: 'Bass', guitar: 'Gitar', piano: 'Piano', other: 'Lain-lain' };
 const MODELS = {
@@ -392,21 +392,33 @@ el.wave.addEventListener('pointerdown', e => {
   const r = el.wave.getBoundingClientRect();
   seek(((e.clientX - r.left) / r.width) * dur);
 });
+let wfGrey = null, wfTeal = null, wfKey = '', lastSig = '';
+function buildWave(W, H) {
+  const mk = col => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.fillStyle = col;
+    const n = peakData.length;
+    for (let i = 0; i < n; i++) { const x = (i / n) * W, h = Math.max(2, peakData[i] * H * 0.95); g.fillRect(x, (H - h) / 2, Math.max(1, W / n - 1), h); }
+    return c;
+  };
+  wfGrey = mk('#3b6068'); wfTeal = mk('#2dd4bf'); wfKey = W + 'x' + H + ':' + peakData.length + ':' + (peakData[0] || 0);
+}
 function draw() {
   const W = el.wave.width, H = el.wave.height;
+  if (!peakData) { ctx2d.clearRect(0, 0, W, H); return; }
+  const t = curPos(), px = Math.round((t / dur) * W);
+  const sig = [px, loopA, loopB, loopOn, W, H, peakData.length, peakData[0]].join('|');
+  if (sig === lastSig) return;
+  lastSig = sig;
+  if (wfKey !== W + 'x' + H + ':' + peakData.length + ':' + (peakData[0] || 0)) buildWave(W, H);
   ctx2d.clearRect(0, 0, W, H);
-  if (!peakData) return;
   if (loopA != null) {
     const x1 = (loopA / dur) * W, x2 = loopB != null ? (loopB / dur) * W : x1 + 2;
     ctx2d.fillStyle = loopOn ? 'rgba(163,230,53,.25)' : 'rgba(45,212,191,.2)';
     ctx2d.fillRect(x1, 0, Math.max(2, x2 - x1), H);
   }
-  const n = peakData.length, t = curPos(), px = (t / dur) * W;
-  for (let i = 0; i < n; i++) {
-    const x = (i / n) * W, h = Math.max(2, peakData[i] * H * 0.95);
-    ctx2d.fillStyle = x < px ? '#2dd4bf' : '#3b6068';
-    ctx2d.fillRect(x, (H - h) / 2, Math.max(1, W / n - 1), h);
-  }
+  ctx2d.drawImage(wfGrey, 0, 0);
+  if (px > 0) ctx2d.drawImage(wfTeal, 0, 0, px, H, 0, 0, px, H);
   ctx2d.fillStyle = '#fff'; ctx2d.fillRect(px - 1, 0, 2, H);
 }
 function tick() {
