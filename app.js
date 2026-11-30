@@ -1,7 +1,7 @@
 import { detectChords, chordLabel, prefersFlats, segmentAt } from './chords.js';
-import { effectiveGains, mixDown, encodeWav, encodeMp3, peaks, fmtTime, safeName } from './audio-utils.js';
+import { effectiveGains, mixDown, fitPeak, encodeWav, encodeMp3, peaks, fmtTime, safeName } from './audio-utils.js';
 
-const VERSION = 'v23';
+const VERSION = 'v24';
 const SR = 44100;
 const NAMES = { vocals: 'Vokal', drums: 'Dram', bass: 'Bass', guitar: 'Gitar', piano: 'Piano', other: 'Lain-lain' };
 const MODELS = {
@@ -509,21 +509,38 @@ const mixSuffix = () => {
   const off = STEMS.filter((s, i) => effectiveGains(states)[i] === 0).map(s => s.key);
   return off.length ? '_tanpa-' + off.join('-') : '_campuran';
 };
+// Kualiti simpan: Hi-Fi (WAV 24-bit, MP3 320 kbps) atau Biasa (WAV 16-bit, MP3 192 kbps)
+let hifi = true;
+try { hifi = localStorage.getItem('stemjam.hifi') !== '0'; } catch (e) {}
+function applyQualityUI() {
+  const bits = hifi ? 24 : 16, kb = hifi ? 320 : 192;
+  $('#qHifi').checked = hifi; $('#qStd').checked = !hifi;
+  el.mp3.textContent = 'Campuran semasa (MP3 ' + kb + ')';
+  el.wav.textContent = 'WAV ' + bits + '-bit';
+  $('#stemLbl').textContent = 'Stem berasingan (WAV ' + bits + '-bit):';
+}
+['#qHifi', '#qStd'].forEach(id => $(id).onchange = () => {
+  hifi = $('#qHifi').checked; try { localStorage.setItem('stemjam.hifi', hifi ? '1' : '0'); } catch (e) {}
+  applyQualityUI();
+});
+applyQualityUI();
+
 async function exportMix(kind) {
   if (!stems) return;
   el.expStatus.textContent = 'Menyediakan…';
   try {
-    const m = mixDown(stems, effectiveGains(states));
+    const m = mixDown(stems, effectiveGains(states), true);   // kecilkan seragam jika melebihi 0 dBFS, tiada keratan
     const name = baseName() + mixSuffix();
-    if (kind === 'wav') download(encodeWav(m.left, m.right, SR), name + '.wav');
-    else download(await encodeMp3(m.left, m.right, SR, 192, p => { el.expStatus.textContent = 'Menukar ke MP3… ' + Math.round(p * 100) + '%'; }), name + '.mp3');
-    el.expStatus.textContent = 'Siap: ' + name + '.' + kind;
+    const bits = hifi ? 24 : 16, kb = hifi ? 320 : 192;
+    if (kind === 'wav') download(encodeWav(m.left, m.right, SR, bits), name + '.wav');
+    else download(await encodeMp3(m.left, m.right, SR, kb, p => { el.expStatus.textContent = 'Menukar ke MP3… ' + Math.round(p * 100) + '%'; }), name + '.mp3');
+    el.expStatus.textContent = 'Siap: ' + name + '.' + kind + (kind === 'wav' ? ' (' + bits + '-bit, 44.1 kHz)' : ' (' + kb + ' kbps)');
   } catch (e) { el.expStatus.textContent = ''; showErr('Gagal simpan: ' + e.message); }
 }
 function exportStem(i) {
-  const s = stems[i];
-  download(encodeWav(s.left, s.right, SR), baseName() + '_' + STEMS[i].key + '.wav');
-  el.expStatus.textContent = 'Siap: ' + STEMS[i].name;
+  const s = fitPeak(stems[i]), bits = hifi ? 24 : 16;
+  download(encodeWav(s.left, s.right, SR, bits), baseName() + '_' + STEMS[i].key + '.wav');
+  el.expStatus.textContent = 'Siap: ' + STEMS[i].name + ' (' + bits + '-bit, 44.1 kHz)';
 }
 el.mp3.onclick = () => exportMix('mp3');
 el.wav.onclick = () => exportMix('wav');

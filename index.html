@@ -236,11 +236,15 @@ ul.t-tips li{margin:5px 0}
   <div class="pane hidden" id="p-save">
     <div class="card">
       <h2>Simpan</h2>
+      <div class="row" style="flex-direction:column;align-items:flex-start;margin-bottom:10px">
+        <label><input type="radio" name="q" id="qHifi" checked> <b>Hi-Fi</b>: WAV 24-bit, MP3 320 kbps</label>
+        <label><input type="radio" name="q" id="qStd"> Biasa: WAV 16-bit, MP3 192 kbps</label>
+      </div>
       <div class="row">
         <button class="pri" id="btnMp3" disabled>Campuran semasa (MP3)</button>
         <button id="btnWav" disabled>WAV</button>
       </div>
-      <div class="row" style="margin-top:12px"><span class="dim">Stem berasingan (WAV):</span><span id="stemBtns" class="row"></span></div>
+      <div class="row" style="margin-top:12px"><span class="dim" id="stemLbl">Stem berasingan (WAV 24-bit):</span><span id="stemBtns" class="row"></span></div>
       <div class="dim" id="expStatus" style="margin-top:8px"></div>
       <div class="dim" id="saveHint" style="margin-top:8px">Asingkan lagu dahulu untuk simpan stem.</div>
     </div>
@@ -279,7 +283,7 @@ ul.t-tips li{margin:5px 0}
   <button data-tab="set"><i>⚙️</i>Tetapan</button>
 </div></nav>
 <script src="lib/lame.min.js"></script>
-<script type="module" src="app.js?v=23"></script>
-<script type="module" src="tone.js?v=23"></script>
+<script type="module" src="app.js?v=24"></script>
+<script type="module" src="tone.js?v=24"></script>
 </body>
 </html>
