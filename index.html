@@ -97,6 +97,8 @@ ul.t-tips li{margin:5px 0}
 .t-warn{color:var(--bad)}
 .t-empty{color:var(--dim);font-size:13px;padding:10px 2px}
 @media(min-width:620px){.t-parts{grid-template-columns:repeat(4,1fr)}}
+#updBar{position:fixed;left:10px;right:10px;bottom:calc(var(--tabh) + 10px);z-index:50;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--acc);box-shadow:0 6px 20px #000a;font-weight:700;font-size:14px}
+#updBar.hidden{display:none}
 </style>
 </head>
 <body>
@@ -244,6 +246,7 @@ ul.t-tips li{margin:5px 0}
   </div>
 </div>
 
+<div id="updBar" class="hidden"><span>Versi baharu tersedia</span><button id="updBtn" class="pri">Muat semula</button></div>
 <nav class="tabs"><div>
   <button data-tab="mix" class="on"><i>🎚</i>Mixer</button>
   <button data-tab="tone"><i>🎛</i>Tone</button>
@@ -251,7 +254,7 @@ ul.t-tips li{margin:5px 0}
   <button data-tab="set"><i>⚙️</i>Tetapan</button>
 </div></nav>
 <script src="lib/lame.min.js"></script>
-<script type="module" src="app.js?v=29"></script>
-<script type="module" src="tone.js?v=29"></script>
+<script type="module" src="app.js?v=30"></script>
+<script type="module" src="tone.js?v=30"></script>
 </body>
 </html>
