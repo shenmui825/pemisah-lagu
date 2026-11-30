@@ -9,9 +9,11 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
+@font-face{font-family:'Outfit';font-weight:600;font-display:swap;src:url(fonts/outfit-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Outfit';font-weight:700;font-display:swap;src:url(fonts/outfit-latin-700-normal.woff2) format('woff2')}
 :root{--bg:#120e0a;--card:#241a12;--card2:#2e2218;--line:#4a3626;--txt:#f6ece2;--dim:#b59a82;--acc:#ffc27a;--btn:#f08a24;--btn2:#c96f12;--btnt:#1a0f05;--pri:#ff9d2e;--pri2:#f08a24;--prit:#1a0f05;--acc2:#ffd9a0;--bad:#fb7185;--tabh:60px;--blue:#1e3a8a;--blue2:#14286b;--blue3:#3b5bdb}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--txt);font:600 15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:600 15px/1.4 'Outfit',system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 .app{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(var(--tabh) + env(safe-area-inset-bottom) + 24px)}
 button{background:var(--btn);color:var(--btnt);border:1px solid var(--btn2);border-radius:12px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}
 @media (hover:hover){button:hover{background:#f7a043;border-color:#ffd9a0}}
@@ -48,7 +50,7 @@ canvas{width:100%;height:78px;display:block;background:var(--bg);border-radius:1
 .tabs{position:fixed;left:0;right:0;bottom:0;background:#16100b;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 .tabs div{display:flex;width:100%;max-width:760px}
 .tabs button{flex:1;border:0;border-radius:0;background:#1b130c;height:var(--tabh);color:#e0b98a;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.tabs button i{font-style:normal;font-size:20px}
+.tabs button svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.tabs button svg .fl{fill:currentColor;fill-opacity:.3}
 .tabs button.on{color:var(--prit);background:var(--pri)}
 .pane{margin-top:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
@@ -248,13 +250,13 @@ ul.t-tips li{margin:5px 0}
 
 <div id="updBar" class="hidden"><span>Versi baharu tersedia</span><button id="updBtn" class="pri">Muat semula</button></div>
 <nav class="tabs"><div>
-  <button data-tab="mix" class="on"><i>🎚</i>Mixer</button>
-  <button data-tab="tone"><i>🎛</i>Tone</button>
-  <button data-tab="save"><i>💾</i>Simpan</button>
-  <button data-tab="set"><i>⚙️</i>Tetapan</button>
+  <button data-tab="mix" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16"/><rect class="fl" x="2.8" y="8" width="4.4" height="4" rx="1.2"/><rect class="fl" x="9.8" y="13" width="4.4" height="4" rx="1.2"/><rect class="fl" x="16.8" y="6" width="4.4" height="4" rx="1.2"/></svg>Mixer</button>
+  <button data-tab="tone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12h3l2-7 3.5 14 3.2-10 1.8 3h5.5"/></svg>Tone</button>
+  <button data-tab="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fl" d="M5 15v4h14v-4z"/><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>Simpan</button>
+  <button data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fl" cx="12" cy="12" r="6.6"/><line x1="19.40" y1="12.00" x2="21.60" y2="12.00" stroke-width="3"/><line x1="17.23" y1="17.23" x2="18.79" y2="18.79" stroke-width="3"/><line x1="12.00" y1="19.40" x2="12.00" y2="21.60" stroke-width="3"/><line x1="6.77" y1="17.23" x2="5.21" y2="18.79" stroke-width="3"/><line x1="4.60" y1="12.00" x2="2.40" y2="12.00" stroke-width="3"/><line x1="6.77" y1="6.77" x2="5.21" y2="5.21" stroke-width="3"/><line x1="12.00" y1="4.60" x2="12.00" y2="2.40" stroke-width="3"/><line x1="17.23" y1="6.77" x2="18.79" y2="5.21" stroke-width="3"/><circle cx="12" cy="12" r="2.6"/></svg>Tetapan</button>
 </div></nav>
 <script src="lib/lame.min.js"></script>
-<script type="module" src="app.js?v=30"></script>
-<script type="module" src="tone.js?v=30"></script>
+<script type="module" src="app.js?v=31"></script>
+<script type="module" src="tone.js?v=31"></script>
 </body>
 </html>
