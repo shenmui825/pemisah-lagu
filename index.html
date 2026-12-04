@@ -198,7 +198,7 @@ ul.t-tips li{margin:5px 0}
       <h2>2 · Patch kau</h2>
       <div class="row"><button id="tFindDev">Cari input audio</button><select id="tDev" aria-label="Input audio"><option value="">Lalai sistem</option></select></div>
       <div class="row" style="margin-top:8px"><button id="tLevel">Uji paras</button><div class="t-meter"><i id="tMeterBar"></i></div><span class="dim" id="tPeak">—</span></div>
-      <div class="row" style="margin-top:8px"><span class="dim">Tempoh</span><input id="tDur" type="range" min="5" max="30" value="12"><span class="dim" id="tDurTxt">12 s</span><button class="pri" id="tRec">● Rakam</button></div>
+      <div class="row" style="margin-top:8px"><span class="dim">Tempoh</span><input id="tDur" type="range" min="5" max="120" step="5" value="15"><span class="dim" id="tDurTxt">15 s</span><button class="pri" id="tRec">● Rakam</button></div>
       <div class="dim" id="tRecStatus" style="margin-top:8px">Tiada rakaman lagi. Tutup monitor langsung (direct monitor) jika ada, supaya tiada bunyi bergema. Rakam di laptop dengan multi-effect disambung USB.</div>
       <div class="row" style="margin-top:8px">
         <button id="tMineBtn" onclick="document.getElementById('tMineFile').click()">Atau muat fail rakaman</button>
@@ -274,7 +274,7 @@ ul.t-tips li{margin:5px 0}
   <button data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fl" cx="12" cy="12" r="6.6"/><line x1="19.40" y1="12.00" x2="21.60" y2="12.00" stroke-width="3"/><line x1="17.23" y1="17.23" x2="18.79" y2="18.79" stroke-width="3"/><line x1="12.00" y1="19.40" x2="12.00" y2="21.60" stroke-width="3"/><line x1="6.77" y1="17.23" x2="5.21" y2="18.79" stroke-width="3"/><line x1="4.60" y1="12.00" x2="2.40" y2="12.00" stroke-width="3"/><line x1="6.77" y1="6.77" x2="5.21" y2="5.21" stroke-width="3"/><line x1="12.00" y1="4.60" x2="12.00" y2="2.40" stroke-width="3"/><line x1="17.23" y1="6.77" x2="18.79" y2="5.21" stroke-width="3"/><circle cx="12" cy="12" r="2.6"/></svg>Tetapan</button>
 </div></nav>
 <script src="lib/lame.min.js"></script>
-<script type="module" src="app.js?v=35"></script>
-<script type="module" src="tone.js?v=35"></script>
+<script type="module" src="app.js?v=36"></script>
+<script type="module" src="tone.js?v=36"></script>
 </body>
 </html>
