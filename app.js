@@ -1,6 +1,6 @@
 import { effectiveGains, mixDown, fitPeak, encodeWav, encodeMp3, peaks, fmtTime, safeName } from './audio-utils.js';
 
-const VERSION = 'v36';
+const VERSION = 'v37';
 const SR = 44100;
 const NAMES = { vocals: 'Vokal', drums: 'Dram', bass: 'Bass', guitar: 'Gitar', piano: 'Piano', other: 'Lain-lain' };
 const MODELS = {
@@ -129,9 +129,9 @@ async function loadFile(f) {
   setStatus('Membaca fail…');
   try {
     const arr = await f.arrayBuffer();
-    const tmp = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR });
+    // nyahkod pada 44.1 kHz tanpa membuka peranti output (sesetengah peranti senyap jika kadar dipaksa)
+    const tmp = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, SR);
     const buf = await tmp.decodeAudioData(arr);
-    tmp.close();
     const left = buf.getChannelData(0).slice();
     const right = (buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)).slice();
     song = { left, right, name: f.name, seconds: buf.length / buf.sampleRate };
@@ -254,7 +254,8 @@ document.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => {
 // ---------- pemain ----------
 const ICONS = { vocals: '🎤', drums: '🥁', bass: '🎸', guitar: '🎸', gitar1: '🎸', gitar2: '🎸', piano: '🎹', other: '🎶', mix: '🎵' };
 function setupPlayer(scroll, keepPos = 0) {
-  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR });
+  // ikut kadar sampel peranti output; buffer 44.1 kHz akan disampel semula secara automatik
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
   gains.forEach(g => g.disconnect());
   gains = []; buffers = [];
   stems.forEach(() => { const g = ac.createGain(); g.connect(ac.destination); gains.push(g); });
