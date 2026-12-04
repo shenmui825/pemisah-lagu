@@ -1,5 +1,6 @@
 // Tab "Tone": banding tone patch multi-effect dengan rujukan (stem gitar StemJam, lagu penuh atau fail lain).
 import { analyzeAll, compareTone, BAND_EDGES } from './tone-dsp.js';
+import { parsePreset, adviseKnobs, modelName, presetSummary, BLK } from './mg50.js';
 
 const $ = s => document.querySelector(s);
 const SJ = () => window.stemjam || {};
@@ -11,6 +12,7 @@ const LS_KEY = 'stemjam.tone.profiles.v1';
 const T = {
   actx: null, src: '', mono: null, sr: 44100, name: '', fileMono: null, fileSr: 44100, fileName: '',
   A: 0, B: 0, type: 'lead', profiles: [], activeId: null,
+  preset: null, scene: 0,
   mine: null, mineBuf: null, minePeak: 0, play: null, peaks: null, input: null, collecting: false, chunks: []
 };
 
@@ -364,10 +366,37 @@ function renderResult() {
     <div class="t-legend"><span><i style="background:#5b8cff"></i>Rujukan</span><span><i style="background:#a3e635"></i>Patch kau</span><span>Bentuk EQ (dB, tolak purata)</span></div>
     <canvas id="tChart"></canvas>
     <ul class="t-tips">${r.tips.map(t => '<li>' + t.text + '</li>').join('')}</ul>
+    ${knobHtml(r)}
     ${r.notes.map(n => '<div class="t-note">' + n + '</div>').join('')}
     <div class="dim" style="margin-top:8px">Skor ialah panduan arah. Rujukan studio ada mic, mixing dan mastering yang berbeza, jadi jangan kejar 100. Ekor dan delay paling dipercayai apabila kau main frasa pendek dengan hentian jelas.</div>`;
   if (r.bands) drawChart(r.bands);
 }
+
+/* ---------- Preset MG-50 ---------- */
+function knobHtml(r) {
+  if (!T.preset) return '<div class="dim" style="margin-top:8px">Muat preset MG-50 di bahagian 2 untuk dapat cadangan knob sebenar.</div>';
+  const sc = T.preset.scenes[T.scene] || T.preset.scenes[0];
+  const k = adviseKnobs(r, T.preset, sc);
+  const head = `<div class="t-knh">Cadangan knob untuk <span style="color:#7fe0dc">${sc.name || 'preset'}</span> (S${T.scene + 1})</div>`;
+  if (!k.length) return head + '<div class="dim" style="margin-top:6px">Tiada perubahan knob dicadangkan. Patch ini sudah dekat dengan rujukan untuk aspek yang dapat diukur.</div>';
+  return head + `<table class="t-kn"><tr><th>Blok</th><th>Knob</th><th>Sekarang → Cadangan</th><th>Sebab</th></tr>${k.map(x => `<tr><td>${x.blk}</td><td>${x.knob}</td><td>${x.from} → <b>${x.to}</b></td><td class="why">${x.why}${x.note ? '<br><i>' + x.note + '</i>' : ''}</td></tr>`).join('')}</table>
+    <div class="dim" style="margin-top:6px">Langkah knob ialah anggaran. Ubah di MG-50, rakam semula dengan riff yang sama, dan banding lagi sampai telinga kau puas.</div>`;
+}
+function presetInfo() {
+  const el = $('#tPresetInfo');
+  if (!T.preset) return;
+  const sc = T.preset.scenes[T.scene] || T.preset.scenes[0];
+  const dly = sc.blocks.find(b => b.id === 7), amp = sc.blocks.find(b => b.id === 4);
+  el.innerHTML = `Preset <b>${sc.name}</b> (${T.preset.file}) · S${T.scene + 1} · ♩=${sc.tempo}<br>${presetSummary(T.preset, sc)}` +
+    (amp ? `<br>Amp: ${modelName(amp, T.preset.nam)}` : '') + (dly ? ` · Delay: ${modelName(dly)}` : '') +
+    '<br><span class="t-warn" style="font-weight:600">Pastikan rakaman di bahagian 2 dibuat dengan preset dan scene ini.</span>';
+}
+$('#tPresetFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { T.preset = parsePreset(await f.arrayBuffer(), f.name); T.scene = 0; $('#tScene').disabled = false; $('#tScene').value = '0'; presetInfo(); renderResult(); }
+  catch (err) { $('#tPresetInfo').innerHTML = '<span class="t-warn">Tak dapat baca preset: ' + err.message + '</span>'; }
+});
+$('#tScene').addEventListener('change', e => { T.scene = +e.target.value; presetInfo(); renderResult(); });
 
 /* ---------- Mula ---------- */
 loadProfiles(); renderProfiles(); renderResult();

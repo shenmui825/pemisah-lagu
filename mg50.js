@@ -1,0 +1,121 @@
+/* Pembaca preset NUX MG-50Li (.mg50Preset) dan penterjemah tip tone kepada knob sebenar.
+   Format disahkan dengan preset PojieClean (NUX Audio app): 3 scene, setiap scene 14 slot x 18 bait
+   [on][blok][model][nilai 0-100 ...]. Fail hanya dibaca, MG-50Li tidak diubah. */
+import { BAND_GROUPS } from './tone-dsp.js';
+
+export const BLK = { 1: 'GATE', 2: 'CMP', 3: 'EFX', 4: 'AMP', 5: 'IR', 6: 'EQ', 7: 'DLY', 8: 'RVB', 9: 'S/R', 10: 'WAH', 11: 'MOD' };
+const PAR = {
+  '4:98': ['INPUT', 'BASS', 'MIDDLE', 'TREBLE', 'OUTPUT'],
+  '7:1': ['E.LEVEL', 'F.BACK', 'D.TIME'],
+  '8:1': ['DECAY', 'PRE.D', 'LIVELINESS', 'LEVEL'],
+  '11:1': ['RATE', 'DEPTH']
+};
+const MODEL = { 7: ['Analog Delay', 'Digi Delay', 'Modulation Delay', 'Tape Echo', 'Reverse Delay', 'Pan Delay', 'Phi Delay', 'Stereo Delay'] };
+const SCENE0 = 0x50, STRIDE = 0x157;
+
+/* D.TIME Digi Delay: 0=80 ms, 50=503, 68=673, 100=1000 (disahkan dari NUX Audio app) */
+export const dToMs = v => { const x = v / 100; return Math.round(80 + 920 * (0.8391 * x + 0.1609 * x * x)); };
+export const msToD = ms => {
+  const c = Math.max(0, Math.min(920, ms - 80)) / 920, a = 0.1609, b = 0.8391;
+  return Math.round(100 * (-b + Math.sqrt(b * b + 4 * a * c)) / (2 * a));
+};
+
+export function parsePreset(buf, fileName) {
+  const d = new Uint8Array(buf);
+  const txt = (a, b) => { let t = ''; for (let i = a; i < b && i < d.length && d[i]; i++) t += String.fromCharCode(d[i]); return t; };
+  if (txt(0, 14) !== 'NUXGeneralData') throw new Error('Bukan fail preset NUX.');
+  if (!txt(0x24, 0x30).includes('MG-50')) throw new Error('Fail ini bukan preset MG-50Li.');
+  const scenes = [];
+  for (let n = 0; n < 3; n++) {
+    const b = SCENE0 + n * STRIDE; if (b + 0x150 > d.length) break;
+    const blocks = [];
+    for (let k = 0; k < 14; k++) {
+      const o = b + k * 18, id = d[o + 1];
+      if (!id || id > 15) continue;
+      blocks.push({ on: d[o] === 1, id, model: d[o + 2], vals: Array.from(d.slice(o + 3, o + 18)) });
+    }
+    scenes.push({ name: txt(b + 0x13e, b + 0x14e), tempo: d[b + 0x123], blocks });
+  }
+  let nam = '';
+  for (let i = 0; i < Math.min(d.length, 8000) - 4; i++) if (d[i] === 73 && d[i + 1] === 77 && d[i + 2] === 71 && d[i + 3] === 95) { nam = txt(i + 8, i + 40).trim(); break; }
+  return { file: fileName, scenes, nam };
+}
+
+export function modelName(b, nam) {
+  if (b.id === 4 && b.model === 98) return 'NAM Loader' + (nam ? ' (' + nam + ')' : '');
+  if (MODEL[b.id] && MODEL[b.id][b.model]) return MODEL[b.id][b.model];
+  return 'model #' + b.model;
+}
+const known = b => PAR[b.id + ':' + b.model];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* r = hasil compareTone(rujukan, rakaman kau); sc = scene preset yang dirakam.
+   Pulangkan senarai cadangan knob: {blk, knob, from, to, why, note} */
+export function adviseKnobs(r, preset, sc) {
+  const out = [], B = id => sc.blocks.find(b => b.id === id);
+  const amp = B(4), efx = B(3), dly = B(7), rvb = B(8);
+  const add = (blk, knob, from, to, why, note) => out.push({ blk, knob, from, to, why, note });
+  const P = r.parts || {};
+
+  // ---- Delay ----
+  if (P.echo) {
+    const rl = P.echo.ref, ml = P.echo.mine;
+    if (rl != null) {
+      const ms = Math.round(rl * 1000), tgt = msToD(ms);
+      if (!dly) add('DLY1', 'Blok', 'tiada', 'tambah blok delay', `Rujukan ada delay sekitar ${ms} ms.`);
+      else if (!dly.on) add('DLY1', 'ON/OFF', 'OFF', 'ON', `Rujukan ada delay sekitar ${ms} ms.`);
+      if (dly && dly.model === 1) {
+        const cur = dly.vals[2];
+        if (Math.abs(dToMs(cur) - ms) / ms > 0.12) add('DLY1', 'D.TIME', `${cur} (${dToMs(cur)} ms)`, `${tgt} (${dToMs(tgt)} ms)`, `Jarak gema rujukan ${ms} ms.`);
+      } else if (dly) add('DLY1', 'D.TIME', '—', `≈ ${ms} ms`, `Jarak gema rujukan ${ms} ms.`, 'Formula ms disahkan untuk Digi Delay sahaja. Semak nilai ms di NUX Audio app.');
+    } else if (ml != null && dly && dly.on) {
+      const lv = dly.model === 1 ? dly.vals[0] : null;
+      add('DLY1', dly.model === 1 ? 'E.LEVEL' : 'Level/Mix', lv != null ? String(lv) : '—', lv != null ? String(clamp(lv - 15, 0, 100)) + ' atau OFF' : 'turunkan atau OFF', `Patch kau ada delay ${Math.round(ml * 1000)} ms, rujukan tiada delay jelas.`);
+    }
+  }
+
+  // ---- Ekor (reverb + feedback delay) ----
+  if (P.tail) {
+    const t = P.tail, longer = t.ratio < 0.7, shorter = t.ratio > 1.4;
+    if (longer || shorter) {
+      const why = `Ekor kau ${t.mine.toFixed(2)} s, rujukan ${t.ref.toFixed(2)} s.`, s = longer ? 1 : -1;
+      const step = clamp(Math.round(Math.abs(Math.log(t.ratio)) * 25), 5, 20);
+      if (!rvb || !rvb.on) { if (longer) add('RVB1', 'ON/OFF', rvb ? 'OFF' : 'tiada', 'ON', why); }
+      else if (rvb.model === 1) {
+        add('RVB1', 'DECAY', String(rvb.vals[0]), String(clamp(rvb.vals[0] + s * step, 0, 100)), why);
+        add('RVB1', 'LEVEL', String(rvb.vals[3]), String(clamp(rvb.vals[3] + s * Math.round(step * 0.6), 0, 100)), why);
+      } else add('RVB1', 'Decay/Level', modelName(rvb), longer ? 'naikkan' : 'turunkan', why, 'Nama knob reverb ' + modelName(rvb) + ' belum dipetakan.');
+      if (dly && dly.on && dly.model === 1 && P.echo && P.echo.ref != null)
+        add('DLY1', 'F.BACK', String(dly.vals[1]), String(clamp(dly.vals[1] + s * Math.round(step / 2), 0, 100)), why + ' Delay juga menyumbang kepada ekor.');
+    }
+  }
+
+  // ---- Gain ----
+  if (P.gain && Math.abs(P.gain.dc) > 1.5) {
+    const dc = P.gain.dc, up = dc > 0, step = clamp(Math.round(Math.abs(dc) * 5), 5, 25);
+    const why = up ? `Patch kau lebih bersih (crest lebih tinggi ${dc.toFixed(1)} dB).` : `Patch kau lebih padat/herot (crest lebih rendah ${(-dc).toFixed(1)} dB).`;
+    if (amp && amp.model === 98) add('AMP1', 'INPUT (gain NAM)', String(amp.vals[0]), String(clamp(amp.vals[0] + (up ? step : -step), 0, 100)), why);
+    else if (amp) add('AMP1', 'Gain', modelName(amp), up ? 'naikkan' : 'turunkan', why, 'Nama knob amp ini belum dipetakan.');
+    if (up && efx && !efx.on) add('EFX1', 'ON/OFF', 'OFF', 'ON (overdrive sebagai boost)', why + ' Boost overdrive sebelum amp memadatkan distortion.');
+    if (!up && efx && efx.on) add('EFX1', 'Drive / ON', 'ON', 'kurangkan drive atau OFF', why);
+  }
+
+  // ---- EQ ----
+  if (r.bands && amp) {
+    const d = r.bands.diff, g = name => { const G = BAND_GROUPS.find(x => x.name === name); let s = 0; for (let i = G.from; i <= G.to; i++) s += d[i]; return s / (G.to - G.from + 1); };
+    const zones = [['BASS', 1, (g('Bass'))], ['MIDDLE', 2, (g('Mid rendah') + g('Mid')) / 2], ['TREBLE', 3, (g('Presence') + g('Treble')) / 2]];
+    for (const [knob, idx, dv] of zones) {
+      if (Math.abs(dv) < 2) continue;
+      const up = dv < 0, step = clamp(Math.round(Math.abs(dv) * 2.5), 3, 15);
+      const why = `${knob === 'BASS' ? 'Bass' : knob === 'MIDDLE' ? 'Mid' : 'Treble/presence'} kau ${up ? 'kurang' : 'lebih'} ${Math.abs(dv).toFixed(1)} dB berbanding rujukan.`;
+      if (amp.model === 98) add('AMP1', knob, String(amp.vals[idx]), String(clamp(amp.vals[idx] + (up ? step : -step), 0, 100)), why);
+      else add('AMP1', knob, '—', up ? 'naikkan' : 'turunkan', why, 'Nama knob amp ini belum dipetakan.');
+    }
+  }
+  return out;
+}
+
+export function presetSummary(P, sc) {
+  return sc.blocks.map(b => `${BLK[b.id] || '#' + b.id}1${b.on ? '' : ' (off)'}`).join(' → ');
+}
+export { known };
