@@ -1,6 +1,6 @@
 // Tab "Tone": banding tone patch multi-effect dengan rujukan (stem gitar StemJam, lagu penuh atau fail lain).
 import { analyzeAll, compareTone, BAND_EDGES } from './tone-dsp.js';
-import { parsePreset, adviseKnobs, modelName, presetSummary, BLK } from './mg50.js';
+import { parsePreset, adviseKnobs, modelName, presetSummary, BLK, chainChecks } from './mg50.js';
 
 const $ = s => document.querySelector(s);
 const SJ = () => window.stemjam || {};
@@ -377,7 +377,8 @@ function knobHtml(r) {
   if (!T.preset) return '<div class="dim" style="margin-top:8px">Muat preset MG-50 di bahagian 2 untuk dapat cadangan knob sebenar.</div>';
   const sc = T.preset.scenes[T.scene] || T.preset.scenes[0];
   const k = adviseKnobs(r, T.preset, sc);
-  const head = `<div class="t-knh">Cadangan knob untuk <span style="color:#7fe0dc">${sc.name || 'preset'}</span> (S${T.scene + 1})</div>`;
+  const cc = chainChecks(T.preset, sc).map(c => `<div class="${c.lvl === 'warn' ? 't-warn' : 'dim'}" style="margin-top:6px;font-weight:600">${c.lvl === 'warn' ? '⚠ ' : 'ℹ '}${c.text}</div>`).join('');
+  const head = `<div class="t-knh">Cadangan knob untuk <span style="color:#7fe0dc">${sc.name || 'preset'}</span> (S${T.scene + 1})</div>` + cc;
   if (!k.length) return head + '<div class="dim" style="margin-top:6px">Tiada perubahan knob dicadangkan. Patch ini sudah dekat dengan rujukan untuk aspek yang dapat diukur.</div>';
   return head + `<table class="t-kn"><tr><th>Blok</th><th>Knob</th><th>Sekarang → Cadangan</th><th>Sebab</th></tr>${k.map(x => `<tr><td>${x.blk}</td><td>${x.knob}</td><td>${x.from} → <b>${x.to}</b></td><td class="why">${x.why}${x.note ? '<br><i>' + x.note + '</i>' : ''}</td></tr>`).join('')}</table>
     <div class="dim" style="margin-top:6px">Langkah knob ialah anggaran. Ubah di MG-50, rakam semula dengan riff yang sama, dan banding lagi sampai telinga kau puas.</div>`;
@@ -389,6 +390,7 @@ function presetInfo() {
   const dly = sc.blocks.find(b => b.id === 7), amp = sc.blocks.find(b => b.id === 4);
   el.innerHTML = `Preset <b>${sc.name}</b> (${T.preset.file}) · S${T.scene + 1} · ♩=${sc.tempo}<br>${presetSummary(T.preset, sc)}` +
     (amp ? `<br>Amp: ${modelName(amp, T.preset)}` : '') + (dly ? ` · Delay: ${modelName(dly)}` : '') +
+    chainChecks(T.preset, sc).map(c => `<br><span class="${c.lvl === 'warn' ? 't-warn' : ''}" style="font-weight:600">${c.lvl === 'warn' ? '⚠ ' : 'ℹ '}${c.text}</span>`).join('') +
     '<br><span class="t-warn" style="font-weight:600">Pastikan rakaman di bahagian 2 dibuat dengan preset dan scene ini.</span>';
 }
 $('#tPresetFile').addEventListener('change', async e => {

@@ -56,6 +56,21 @@ export function parsePreset(buf, fileName) {
   return { file: fileName, scenes, nam: names[0] || '', namBy };
 }
 
+// Semakan amp + cabinet (IR). Pulangkan senarai {lvl:'warn'|'info', text}
+const CAB_HINT = /cab|\+\s*amp\s*\+|full ?rig|\bir\b|speaker|4x12|2x12|1x12/i;
+export function chainChecks(P, sc) {
+  const out = [], amp = sc.blocks.find(b => b.id === 4), ir = sc.blocks.find(b => b.id === 5), irOn = !!(ir && ir.on);
+  if (!amp || !amp.on) return out;
+  if (!isNam(amp.model)) {
+    if (!irOn) out.push({ lvl: 'warn', text: `AMP1 ialah amp terbina (${AMPS[amp.model] || 'model #' + amp.model}) tanpa cabinet. Hidupkan IR1 supaya bunyi tak kasar dan berdesing.` });
+  } else {
+    const n = (P.namBy && P.namBy[amp.model]) || '';
+    if (irOn && CAB_HINT.test(n)) out.push({ lvl: 'warn', text: `IR1 ON, tapi capture NAM "${n}" nampaknya dah termasuk cabinet. Matikan IR1 supaya bunyi tak jadi pekat dan teredam.` });
+    else if (!irOn && n && !CAB_HINT.test(n)) out.push({ lvl: 'info', text: `IR1 OFF dengan capture NAM "${n}". Kalau capture ini amp sahaja (tanpa cab), hidupkan IR1.` });
+  }
+  return out;
+}
+
 export function modelName(b, P) {
   if (b.id === 4 && isNam(b.model)) { const n = P && P.namBy ? P.namBy[b.model] : (typeof P === 'string' ? P : ''); return 'NAM #' + (b.model - NAM0 + 73) + (n ? ': ' + n : ''); }
   if (b.id === 4 && AMPS[b.model]) return AMPS[b.model] + ' (amp terbina)';
