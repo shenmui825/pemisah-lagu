@@ -10,7 +10,7 @@ const PAR = {
   '8:1': ['DECAY', 'PRE.D', 'LIVELINESS', 'LEVEL'],
   '11:1': ['RATE', 'DEPTH']
 };
-const MODEL = { 7: ['Analog Delay', 'Digi Delay', 'Modulation Delay', 'Tape Echo', 'Reverse Delay', 'Pan Delay', 'Phi Delay', 'Stereo Delay'] };
+const MODEL = { 7: ['Analog Delay', 'Digi Delay', 'Modulation Delay', 'Tape Echo', 'Reverse Delay', 'Pan Delay', 'Phi Delay', 'Stereo Delay'], 8: ['Room', 'Hall', 'Plate', 'Spring', 'Shimmer', 'Damp'] };
 const SCENE0 = 0x50, STRIDE = 0x157;
 
 /* D.TIME Digi Delay: 0=80 ms, 50=503, 68=673, 100=1000 (disahkan dari NUX Audio app) */
