@@ -8,17 +8,21 @@ const PAR = {
   '1:0': ['SENS.', 'DECAY'],
   '2:0': ['SUSTAIN', 'LEVEL'],
   '3:4': ['DRIVE', 'TONE', 'LEVEL'],
+  '6:0': ['100 Hz', '220 Hz', '500 Hz', '1.2K', '2.6K', '6.4K', 'LEVEL'],
   '4:98': ['INPUT', 'BASS', 'MIDDLE', 'TREBLE', 'OUTPUT'],
   '7:1': ['E.LEVEL', 'F.BACK', 'D.TIME'],
   '8:1': ['DECAY', 'PRE.D', 'LIVELINESS', 'LEVEL'],
   '8:2': ['DECAY', 'LEVEL'],
   '11:1': ['RATE', 'DEPTH']
 };
-const MODEL = { 1: ['Noise Gate', 'Hum Noise'], 2: ['Rose Comp', 'K Comp', 'Studio Comp'], 3: ['Distortion+','RC Boost','AC Boost','Dist One','T Screamer','Blues Drv','Morning Drv','Eat Dist','Red Dirt','Crunch','Muff Fuzz','Katana','Red Fuzz','ST Singer','Touch Wah','NOB ODR','Screamer','Crazy Pro OD','Horseman OD','Full-OD HP','Full-OD LP','British OD','Riv Blueflog 1','Riv Blueflog 2','Turbo OD','OD/Dist','80s Dist','90s Heavy Dist','Oct Bassline','Mono Octave'], 7: ['Analog Delay', 'Digi Delay', 'Modulation Delay', 'Tape Echo', 'Reverse Delay', 'Pan Delay', 'Phi Delay', 'Stereo Delay'], 8: ['Room', 'Hall', 'Plate', 'Spring', 'Shimmer', 'Damp'], 11: ['CE-1','CE-2','St.Chorus','Vibrator','Detune','Flanger','Phaser 90','Phaser 100','S.C.F','U-Vibe','Tremolo','Rotary','Harmonist','SCH-1','Pan'] };
+const MODEL = { 1: ['Noise Gate', 'Hum Noise'], 2: ['Rose Comp', 'K Comp', 'Studio Comp'], 6: ['6-band EQ', 'Align EQ', '10-band EQ'], 3: ['Distortion+','RC Boost','AC Boost','Dist One','T Screamer','Blues Drv','Morning Drv','Eat Dist','Red Dirt','Crunch','Muff Fuzz','Katana','Red Fuzz','ST Singer','Touch Wah','NOB ODR','Screamer','Crazy Pro OD','Horseman OD','Full-OD HP','Full-OD LP','British OD','Riv Blueflog 1','Riv Blueflog 2','Turbo OD','OD/Dist','80s Dist','90s Heavy Dist','Oct Bassline','Mono Octave'], 7: ['Analog Delay', 'Digi Delay', 'Modulation Delay', 'Tape Echo', 'Reverse Delay', 'Pan Delay', 'Phi Delay', 'Stereo Delay'], 8: ['Room', 'Hall', 'Plate', 'Spring', 'Shimmer', 'Damp'], 11: ['CE-1','CE-2','St.Chorus','Vibrator','Detune','Flanger','Phaser 90','Phaser 100','S.C.F','U-Vibe','Tremolo','Rotary','Harmonist','SCH-1','Pan'] };
 const AMPS = ["Jazz Clean", "Deluxe Rvb", "Bassmate", "Tweedy", "Twin Rvb", "HiWire", "Cali Crunch", "Class A15", "Class A30", "Plexi 100W", "Plexi 45", "Brit 800", "1987 x 50W", "SLO 100", "Fireman HBE", "Dual Rect", "Die VH4", "Vib King", "Budda", "Mr.Z38", "Princetone", "Brit Blues", "Match D30", "Brit 2000", "Uber HiGain", "Vivo", "Lionstar", "Stageman", "Deluxe Rvb", "Class A30", "Fireman HBE", "PV 5150", "Blues Jr LTD", "Super Cham Clean", "Super Cham Lead", "Twin Custom15", "Hot Road DLX N", "Hot Road DLX D", "Mars JV410 Clean", "Mars JV410 Crunch", "Match DC30", "MB Triple Rect 1", "MB Triple Rect 2", "MB Triple Rect 3", "MB Cali 50 Normal", "ORA Rock 50TH", "TK Fal Rhythm", "TK Fal Lead", "TK Gal60 Rhythm", "TK Gal60 Lead", "T-R Exo15", "T-R GMaster50 1", "T-R GMaster50 2", "T-R DraganLTD", "T-R Studio Plus", "Claymore MKIII 1", "Claymore MKIII 2", "Claymore MKIII 3", "Deezl VH4 HG", "Mars VS 8100 HG", "Mars Asto 50 HG", "MB RA-100 HG", "ORA Dual Dark 1", "ORA Dual Dark 2", "Randl Satan HG 1", "Randl Satan HG 2", "Riv Knuckle Tre", "AGL DB700 Bass", "AMG SVT Pro Bass", "MB Walk Bass", "XTC Blue", "XTC Red"]; // amp terbina #1-#72 (model 0-71, andaian kiraan dari 0)
 const NAM0 = 98; // user amp NAM #73-#102 = model 98-127 (disahkan dengan PojieClean)
 const isNam = m => m >= NAM0 && m < NAM0 + 30;
 const SCENE0 = 0x50, STRIDE = 0x157;
+// 6-band EQ: 50 = 0 dB, 1 unit = 0.3 dB (0 = -15 dB, 100 = +15 dB). Band analisis StemJam yang dekat dengan setiap slider:
+export const eqDb = v => +((v - 50) * 0.3).toFixed(1);
+const EQ6_BANDS = [[0, 1], [1, 2, 3], [3, 4, 5], [5, 6, 7], [7, 8], [9, 10]];
 const EFX_NODRIVE = new Set([14, 28, 29]); // Touch Wah, Oct Bassline, Mono Octave: bukan pedal drive
 
 /* D.TIME Digi Delay: 0=80 ms, 50=503, 68=673, 100=1000 (disahkan dari NUX Audio app) */
@@ -124,7 +128,17 @@ export function adviseKnobs(r, preset, sc) {
   }
 
   // ---- EQ ----
-  if (r.bands && amp) {
+  const eq = B(6), useEq = r.bands && eq && eq.on && eq.model === 0;
+  if (useEq) {
+    const d = r.bands.diff, N = known(eq), en = 'EQ1 · 6-band EQ', f = v => (eqDb(v) > 0 ? '+' : '') + eqDb(v) + ' dB';
+    EQ6_BANDS.forEach((idx, k) => {
+      const dv = idx.reduce((a, i) => a + d[i], 0) / idx.length;
+      if (Math.abs(dv) < 2) return;
+      const cur = eq.vals[k], nv = clamp(cur + Math.round(clamp(-dv, -6, 6) / 0.3), 0, 100);
+      if (nv !== cur) add(en, N[k], `${cur} (${f(cur)})`, `${nv} (${f(nv)})`, `Sekitar ${N[k]} kau ${dv < 0 ? 'kurang' : 'lebih'} ${Math.abs(dv).toFixed(1)} dB berbanding rujukan.`);
+    });
+  }
+  if (r.bands && amp && !useEq) {
     const d = r.bands.diff, g = name => { const G = BAND_GROUPS.find(x => x.name === name); let s = 0; for (let i = G.from; i <= G.to; i++) s += d[i]; return s / (G.to - G.from + 1); };
     const zones = [['BASS', 1, (g('Bass'))], ['MIDDLE', 2, (g('Mid rendah') + g('Mid')) / 2], ['TREBLE', 3, (g('Presence') + g('Treble')) / 2]];
     for (const [knob, idx, dv] of zones) {
