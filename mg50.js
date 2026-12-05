@@ -10,7 +10,7 @@ const PAR = {
   '3:4': ['DRIVE', 'TONE', 'LEVEL'],
   '6:0': ['100 Hz', '220 Hz', '500 Hz', '1.2K', '2.6K', '6.4K', 'LEVEL'],
   '4:98': ['INPUT', 'BASS', 'MIDDLE', 'TREBLE', 'OUTPUT'],
-  '4:13': ['GAIN', 'MASTER', 'BASS', 'MIDDLE', 'TREBLE', 'PRES.', 'DEEP'],
+  '4:13': ['GAIN', 'MASTER', 'BASS', 'MIDDLE', 'TREBLE', 'PRES.', 'DEEP', null, 'POWER AMP', 'CUT', 'LEVEL'], // null = nilai tidak dipaparkan di NUX
   '7:1': ['E.LEVEL', 'F.BACK', 'D.TIME'],
   '8:1': ['DECAY', 'PRE.D', 'LIVELINESS', 'LEVEL'],
   '8:2': ['DECAY', 'LEVEL'],
