@@ -10,6 +10,7 @@ const PAR = {
   '3:4': ['DRIVE', 'TONE', 'LEVEL'],
   '6:0': ['100 Hz', '220 Hz', '500 Hz', '1.2K', '2.6K', '6.4K', 'LEVEL'],
   '4:98': ['INPUT', 'BASS', 'MIDDLE', 'TREBLE', 'OUTPUT'],
+  '4:13': ['GAIN', 'MASTER', 'BASS', 'MIDDLE', 'TREBLE', 'PRES.', 'DEEP'],
   '7:1': ['E.LEVEL', 'F.BACK', 'D.TIME'],
   '8:1': ['DECAY', 'PRE.D', 'LIVELINESS', 'LEVEL'],
   '8:2': ['DECAY', 'LEVEL'],
@@ -127,8 +128,9 @@ export function adviseKnobs(r, preset, sc) {
   if (P.gain && Math.abs(P.gain.dc) > 1.5) {
     const dc = P.gain.dc, up = dc > 0, step = clamp(Math.round(Math.abs(dc) * 5), 5, 25);
     const why = up ? `Patch kau lebih bersih (crest lebih tinggi ${dc.toFixed(1)} dB).` : `Patch kau lebih padat/herot (crest lebih rendah ${(-dc).toFixed(1)} dB).`;
-    if (amp && isNam(amp.model)) add(an, 'INPUT (gain NAM)', String(amp.vals[0]), String(clamp(amp.vals[0] + (up ? step : -step), 0, 100)), why);
-    else if (amp) add(an, 'Gain', modelName(amp), up ? 'naikkan' : 'turunkan', why, 'Nama knob amp ini belum dipetakan.');
+    const AN = amp && known(amp), gi = AN ? (AN.indexOf('GAIN') >= 0 ? AN.indexOf('GAIN') : AN.indexOf('INPUT')) : -1;
+    if (amp && gi >= 0) add(an, AN[gi] + (isNam(amp.model) ? ' (gain NAM)' : ''), String(amp.vals[gi]), String(clamp(amp.vals[gi] + (up ? step : -step), 0, 100)), why);
+    else if (amp) add(an, 'Gain', modelName(amp, preset), up ? 'naikkan' : 'turunkan', why, 'Nama knob amp ini belum dipetakan.');
     const isDrive = efx && !EFX_NODRIVE.has(efx.model), en = efx ? 'EFX1 · ' + modelName(efx) : 'EFX1';
     const di = efx && known(efx) ? known(efx).indexOf('DRIVE') : -1;
     if (up) {
@@ -155,12 +157,13 @@ export function adviseKnobs(r, preset, sc) {
   }
   if (r.bands && amp && !useEq) {
     const d = r.bands.diff, g = name => { const G = BAND_GROUPS.find(x => x.name === name); let s = 0; for (let i = G.from; i <= G.to; i++) s += d[i]; return s / (G.to - G.from + 1); };
-    const zones = [['BASS', 1, (g('Bass'))], ['MIDDLE', 2, (g('Mid rendah') + g('Mid')) / 2], ['TREBLE', 3, (g('Presence') + g('Treble')) / 2]];
+    const AN = known(amp) || [];
+    const zones = [['BASS', AN.indexOf('BASS'), (g('Bass'))], ['MIDDLE', AN.indexOf('MIDDLE'), (g('Mid rendah') + g('Mid')) / 2], ['TREBLE', AN.indexOf('TREBLE'), (g('Presence') + g('Treble')) / 2]];
     for (const [knob, idx, dv] of zones) {
       if (Math.abs(dv) < 2) continue;
       const up = dv < 0, step = clamp(Math.round(Math.abs(dv) * 2.5), 3, 15);
       const why = `${knob === 'BASS' ? 'Bass' : knob === 'MIDDLE' ? 'Mid' : 'Treble/presence'} kau ${up ? 'kurang' : 'lebih'} ${Math.abs(dv).toFixed(1)} dB berbanding rujukan.`;
-      if (isNam(amp.model)) add(an, knob, String(amp.vals[idx]), String(clamp(amp.vals[idx] + (up ? step : -step), 0, 100)), why);
+      if (idx >= 0) add(an, knob, String(amp.vals[idx]), String(clamp(amp.vals[idx] + (up ? step : -step), 0, 100)), why);
       else add(an, knob, '—', up ? 'naikkan' : 'turunkan', why, 'Nama knob amp ini belum dipetakan.');
     }
   }

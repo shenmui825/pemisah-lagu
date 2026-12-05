@@ -1,5 +1,5 @@
 // Cache app shell + pustaka supaya boleh guna tanpa internet. Model disimpan berasingan (Cache API dalam worker).
-const V = 'pemisah-app-v46';
+const V = 'pemisah-app-v47';
 const SHELL = ['./', 'index.html', 'app.js', 'audio-utils.js', 'tone.js', 'tone-dsp.js', 'mg50.js', 'worker.js', 'manifest.webmanifest', 'fonts/outfit-latin-600-normal.woff2', 'fonts/outfit-latin-700-normal.woff2', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'lib/lame.min.js', 'lib/ort.webgpu.min.mjs', 'lib/demucs/processor.js', 'lib/demucs/fft.js', 'lib/demucs/constants.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))); });
