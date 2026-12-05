@@ -8,6 +8,7 @@ const PAR = {
   '4:98': ['INPUT', 'BASS', 'MIDDLE', 'TREBLE', 'OUTPUT'],
   '7:1': ['E.LEVEL', 'F.BACK', 'D.TIME'],
   '8:1': ['DECAY', 'PRE.D', 'LIVELINESS', 'LEVEL'],
+  '8:2': ['DECAY', 'LEVEL'],
   '11:1': ['RATE', 'DEPTH']
 };
 const MODEL = { 7: ['Analog Delay', 'Digi Delay', 'Modulation Delay', 'Tape Echo', 'Reverse Delay', 'Pan Delay', 'Phi Delay', 'Stereo Delay'], 8: ['Room', 'Hall', 'Plate', 'Spring', 'Shimmer', 'Damp'] };
@@ -81,9 +82,10 @@ export function adviseKnobs(r, preset, sc) {
       const why = `Ekor kau ${t.mine.toFixed(2)} s, rujukan ${t.ref.toFixed(2)} s.`, s = longer ? 1 : -1;
       const step = clamp(Math.round(Math.abs(Math.log(t.ratio)) * 25), 5, 20);
       if (!rvb || !rvb.on) { if (longer) add('RVB1', 'ON/OFF', rvb ? 'OFF' : 'tiada', 'ON', why); }
-      else if (rvb.model === 1) {
-        add('RVB1', 'DECAY', String(rvb.vals[0]), String(clamp(rvb.vals[0] + s * step, 0, 100)), why);
-        add('RVB1', 'LEVEL', String(rvb.vals[3]), String(clamp(rvb.vals[3] + s * Math.round(step * 0.6), 0, 100)), why);
+      else if (known(rvb) && known(rvb).includes('DECAY')) {
+        const N = known(rvb), di = N.indexOf('DECAY'), li = N.indexOf('LEVEL'), rn = 'RVB1 · ' + modelName(rvb);
+        add(rn, 'DECAY', String(rvb.vals[di]), String(clamp(rvb.vals[di] + s * step, 0, 100)), why);
+        if (li >= 0) add(rn, 'LEVEL', String(rvb.vals[li]), String(clamp(rvb.vals[li] + s * Math.round(step * 0.6), 0, 100)), why);
       } else add('RVB1', 'Decay/Level', modelName(rvb), longer ? 'naikkan' : 'turunkan', why, 'Nama knob reverb ' + modelName(rvb) + ' belum dipetakan.');
       if (dly && dly.on && dly.model === 1 && P.echo && P.echo.ref != null)
         add('DLY1', 'F.BACK', String(dly.vals[1]), String(clamp(dly.vals[1] + s * Math.round(step / 2), 0, 100)), why + ' Delay juga menyumbang kepada ekor.');
