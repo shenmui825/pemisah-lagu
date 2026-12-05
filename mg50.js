@@ -7,14 +7,16 @@ export const BLK = { 1: 'GATE', 2: 'CMP', 3: 'EFX', 4: 'AMP', 5: 'IR', 6: 'EQ', 
 const PAR = {
   '1:0': ['SENS.', 'DECAY'],
   '2:0': ['SUSTAIN', 'LEVEL'],
+  '3:4': ['DRIVE', 'TONE', 'LEVEL'],
   '4:98': ['INPUT', 'BASS', 'MIDDLE', 'TREBLE', 'OUTPUT'],
   '7:1': ['E.LEVEL', 'F.BACK', 'D.TIME'],
   '8:1': ['DECAY', 'PRE.D', 'LIVELINESS', 'LEVEL'],
   '8:2': ['DECAY', 'LEVEL'],
   '11:1': ['RATE', 'DEPTH']
 };
-const MODEL = { 1: ['Noise Gate', 'Hum Noise'], 2: ['Rose Comp', 'K Comp', 'Studio Comp'], 7: ['Analog Delay', 'Digi Delay', 'Modulation Delay', 'Tape Echo', 'Reverse Delay', 'Pan Delay', 'Phi Delay', 'Stereo Delay'], 8: ['Room', 'Hall', 'Plate', 'Spring', 'Shimmer', 'Damp'], 11: ['CE-1','CE-2','St.Chorus','Vibrator','Detune','Flanger','Phaser 90','Phaser 100','S.C.F','U-Vibe','Tremolo','Rotary','Harmonist','SCH-1','Pan'] };
+const MODEL = { 1: ['Noise Gate', 'Hum Noise'], 2: ['Rose Comp', 'K Comp', 'Studio Comp'], 3: ['Distortion+','RC Boost','AC Boost','Dist One','T Screamer','Blues Drv','Morning Drv','Eat Dist','Red Dirt','Crunch','Muff Fuzz','Katana','Red Fuzz','ST Singer','Touch Wah','NOB ODR','Screamer','Crazy Pro OD','Horseman OD','Full-OD HP','Full-OD LP','British OD','Riv Blueflog 1','Riv Blueflog 2','Turbo OD','OD/Dist','80s Dist','90s Heavy Dist','Oct Bassline','Mono Octave'], 7: ['Analog Delay', 'Digi Delay', 'Modulation Delay', 'Tape Echo', 'Reverse Delay', 'Pan Delay', 'Phi Delay', 'Stereo Delay'], 8: ['Room', 'Hall', 'Plate', 'Spring', 'Shimmer', 'Damp'], 11: ['CE-1','CE-2','St.Chorus','Vibrator','Detune','Flanger','Phaser 90','Phaser 100','S.C.F','U-Vibe','Tremolo','Rotary','Harmonist','SCH-1','Pan'] };
 const SCENE0 = 0x50, STRIDE = 0x157;
+const EFX_NODRIVE = new Set([14, 28, 29]); // Touch Wah, Oct Bassline, Mono Octave: bukan pedal drive
 
 /* D.TIME Digi Delay: 0=80 ms, 50=503, 68=673, 100=1000 (disahkan dari NUX Audio app) */
 export const dToMs = v => { const x = v / 100; return Math.round(80 + 920 * (0.8391 * x + 0.1609 * x * x)); };
@@ -100,8 +102,17 @@ export function adviseKnobs(r, preset, sc) {
     const why = up ? `Patch kau lebih bersih (crest lebih tinggi ${dc.toFixed(1)} dB).` : `Patch kau lebih padat/herot (crest lebih rendah ${(-dc).toFixed(1)} dB).`;
     if (amp && amp.model === 98) add('AMP1', 'INPUT (gain NAM)', String(amp.vals[0]), String(clamp(amp.vals[0] + (up ? step : -step), 0, 100)), why);
     else if (amp) add('AMP1', 'Gain', modelName(amp), up ? 'naikkan' : 'turunkan', why, 'Nama knob amp ini belum dipetakan.');
-    if (up && efx && !efx.on) add('EFX1', 'ON/OFF', 'OFF', 'ON (overdrive sebagai boost)', why + ' Boost overdrive sebelum amp memadatkan distortion.');
-    if (!up && efx && efx.on) add('EFX1', 'Drive / ON', 'ON', 'kurangkan drive atau OFF', why);
+    const isDrive = efx && !EFX_NODRIVE.has(efx.model), en = efx ? 'EFX1 · ' + modelName(efx) : 'EFX1';
+    const di = efx && known(efx) ? known(efx).indexOf('DRIVE') : -1;
+    if (up) {
+      if (!efx) add('EFX1', 'Blok', 'tiada', 'tambah overdrive (cth T Screamer)', why + ' Boost overdrive sebelum amp memadatkan distortion.');
+      else if (!isDrive) add(en, 'Model', modelName(efx), 'tukar ke overdrive (cth T Screamer)', why + ' Pedal ini bukan pedal drive.');
+      else if (!efx.on) add(en, 'ON/OFF', 'OFF', 'ON (sebagai boost)', why + ' Boost overdrive sebelum amp memadatkan distortion.');
+      else if (di >= 0) add(en, 'DRIVE', String(efx.vals[di]), String(clamp(efx.vals[di] + Math.round(step / 2), 0, 100)), why);
+    } else if (efx && efx.on && isDrive) {
+      if (di >= 0) add(en, 'DRIVE', String(efx.vals[di]), String(clamp(efx.vals[di] - step, 0, 100)) + ' atau OFF', why);
+      else add(en, 'Drive / ON', 'ON', 'kurangkan drive atau OFF', why);
+    }
   }
 
   // ---- EQ ----
