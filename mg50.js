@@ -6,13 +6,14 @@ import { BAND_GROUPS } from './tone-dsp.js';
 export const BLK = { 1: 'GATE', 2: 'CMP', 3: 'EFX', 4: 'AMP', 5: 'IR', 6: 'EQ', 7: 'DLY', 8: 'RVB', 9: 'S/R', 10: 'WAH', 11: 'MOD' };
 const PAR = {
   '1:0': ['SENS.', 'DECAY'],
+  '2:0': ['SUSTAIN', 'LEVEL'],
   '4:98': ['INPUT', 'BASS', 'MIDDLE', 'TREBLE', 'OUTPUT'],
   '7:1': ['E.LEVEL', 'F.BACK', 'D.TIME'],
   '8:1': ['DECAY', 'PRE.D', 'LIVELINESS', 'LEVEL'],
   '8:2': ['DECAY', 'LEVEL'],
   '11:1': ['RATE', 'DEPTH']
 };
-const MODEL = { 1: ['Noise Gate', 'Hum Noise'], 7: ['Analog Delay', 'Digi Delay', 'Modulation Delay', 'Tape Echo', 'Reverse Delay', 'Pan Delay', 'Phi Delay', 'Stereo Delay'], 8: ['Room', 'Hall', 'Plate', 'Spring', 'Shimmer', 'Damp'], 11: ['CE-1','CE-2','St.Chorus','Vibrator','Detune','Flanger','Phaser 90','Phaser 100','S.C.F','U-Vibe','Tremolo','Rotary','Harmonist','SCH-1','Pan'] };
+const MODEL = { 1: ['Noise Gate', 'Hum Noise'], 2: ['Rose Comp', 'K Comp', 'Studio Comp'], 7: ['Analog Delay', 'Digi Delay', 'Modulation Delay', 'Tape Echo', 'Reverse Delay', 'Pan Delay', 'Phi Delay', 'Stereo Delay'], 8: ['Room', 'Hall', 'Plate', 'Spring', 'Shimmer', 'Damp'], 11: ['CE-1','CE-2','St.Chorus','Vibrator','Detune','Flanger','Phaser 90','Phaser 100','S.C.F','U-Vibe','Tremolo','Rotary','Harmonist','SCH-1','Pan'] };
 const SCENE0 = 0x50, STRIDE = 0x157;
 
 /* D.TIME Digi Delay: 0=80 ms, 50=503, 68=673, 100=1000 (disahkan dari NUX Audio app) */
