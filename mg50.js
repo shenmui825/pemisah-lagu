@@ -15,6 +15,9 @@ const PAR = {
   '11:1': ['RATE', 'DEPTH']
 };
 const MODEL = { 1: ['Noise Gate', 'Hum Noise'], 2: ['Rose Comp', 'K Comp', 'Studio Comp'], 3: ['Distortion+','RC Boost','AC Boost','Dist One','T Screamer','Blues Drv','Morning Drv','Eat Dist','Red Dirt','Crunch','Muff Fuzz','Katana','Red Fuzz','ST Singer','Touch Wah','NOB ODR','Screamer','Crazy Pro OD','Horseman OD','Full-OD HP','Full-OD LP','British OD','Riv Blueflog 1','Riv Blueflog 2','Turbo OD','OD/Dist','80s Dist','90s Heavy Dist','Oct Bassline','Mono Octave'], 7: ['Analog Delay', 'Digi Delay', 'Modulation Delay', 'Tape Echo', 'Reverse Delay', 'Pan Delay', 'Phi Delay', 'Stereo Delay'], 8: ['Room', 'Hall', 'Plate', 'Spring', 'Shimmer', 'Damp'], 11: ['CE-1','CE-2','St.Chorus','Vibrator','Detune','Flanger','Phaser 90','Phaser 100','S.C.F','U-Vibe','Tremolo','Rotary','Harmonist','SCH-1','Pan'] };
+const AMPS = ["Jazz Clean", "Deluxe Rvb", "Bassmate", "Tweedy", "Twin Rvb", "HiWire", "Cali Crunch", "Class A15", "Class A30", "Plexi 100W", "Plexi 45", "Brit 800", "1987 x 50W", "SLO 100", "Fireman HBE", "Dual Rect", "Die VH4", "Vib King", "Budda", "Mr.Z38", "Princetone", "Brit Blues", "Match D30", "Brit 2000", "Uber HiGain", "Vivo", "Lionstar", "Stageman", "Deluxe Rvb", "Class A30", "Fireman HBE", "PV 5150", "Blues Jr LTD", "Super Cham Clean", "Super Cham Lead", "Twin Custom15", "Hot Road DLX N", "Hot Road DLX D", "Mars JV410 Clean", "Mars JV410 Crunch", "Match DC30", "MB Triple Rect 1", "MB Triple Rect 2", "MB Triple Rect 3", "MB Cali 50 Normal", "ORA Rock 50TH", "TK Fal Rhythm", "TK Fal Lead", "TK Gal60 Rhythm", "TK Gal60 Lead", "T-R Exo15", "T-R GMaster50 1", "T-R GMaster50 2", "T-R DraganLTD", "T-R Studio Plus", "Claymore MKIII 1", "Claymore MKIII 2", "Claymore MKIII 3", "Deezl VH4 HG", "Mars VS 8100 HG", "Mars Asto 50 HG", "MB RA-100 HG", "ORA Dual Dark 1", "ORA Dual Dark 2", "Randl Satan HG 1", "Randl Satan HG 2", "Riv Knuckle Tre", "AGL DB700 Bass", "AMG SVT Pro Bass", "MB Walk Bass", "XTC Blue", "XTC Red"]; // amp terbina #1-#72 (model 0-71, andaian kiraan dari 0)
+const NAM0 = 98; // user amp NAM #73-#102 = model 98-127 (disahkan dengan PojieClean)
+const isNam = m => m >= NAM0 && m < NAM0 + 30;
 const SCENE0 = 0x50, STRIDE = 0x157;
 const EFX_NODRIVE = new Set([14, 28, 29]); // Touch Wah, Oct Bassline, Mono Octave: bukan pedal drive
 
@@ -41,17 +44,21 @@ export function parsePreset(buf, fileName) {
     }
     scenes.push({ name: txt(b + 0x13e, b + 0x14e), tempo: d[b + 0x123], blocks });
   }
-  let nam = '';
-  for (let i = 0; i < Math.min(d.length, 8000) - 4; i++) if (d[i] === 73 && d[i + 1] === 77 && d[i + 2] === 71 && d[i + 3] === 95) { nam = txt(i + 8, i + 40).trim(); break; }
-  return { file: fileName, scenes, nam };
+  // fail NAM yang dibenam, ikut susunan model NAM berbeza dalam scene
+  const names = [];
+  for (let i = 0; i < d.length - 4; i++) if (d[i] === 73 && d[i + 1] === 77 && d[i + 2] === 71 && d[i + 3] === 95) { names.push(txt(i + 8, i + 40).trim()); i += 40; }
+  const order = []; scenes.forEach(sc => sc.blocks.forEach(b => { if (b.id === 4 && isNam(b.model) && !order.includes(b.model)) order.push(b.model); }));
+  const namBy = {}; order.forEach((m, i) => { if (names[i]) namBy[m] = names[i]; });
+  return { file: fileName, scenes, nam: names[0] || '', namBy };
 }
 
-export function modelName(b, nam) {
-  if (b.id === 4 && b.model === 98) return 'NAM Loader' + (nam ? ' (' + nam + ')' : '');
+export function modelName(b, P) {
+  if (b.id === 4 && isNam(b.model)) { const n = P && P.namBy ? P.namBy[b.model] : (typeof P === 'string' ? P : ''); return 'NAM #' + (b.model - NAM0 + 73) + (n ? ': ' + n : ''); }
+  if (b.id === 4 && AMPS[b.model]) return AMPS[b.model] + ' (amp terbina)';
   if (MODEL[b.id] && MODEL[b.id][b.model]) return MODEL[b.id][b.model];
   return 'model #' + b.model;
 }
-const known = b => PAR[b.id + ':' + b.model];
+const known = b => PAR[b.id + ':' + (b.id === 4 && isNam(b.model) ? 98 : b.model)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* r = hasil compareTone(rujukan, rakaman kau); sc = scene preset yang dirakam.
@@ -59,6 +66,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export function adviseKnobs(r, preset, sc) {
   const out = [], B = id => sc.blocks.find(b => b.id === id);
   const amp = B(4), efx = B(3), dly = B(7), rvb = B(8);
+  const an = amp ? 'AMP1 · ' + modelName(amp, preset) : 'AMP1';
   const add = (blk, knob, from, to, why, note) => out.push({ blk, knob, from, to, why, note });
   const P = r.parts || {};
 
@@ -100,8 +108,8 @@ export function adviseKnobs(r, preset, sc) {
   if (P.gain && Math.abs(P.gain.dc) > 1.5) {
     const dc = P.gain.dc, up = dc > 0, step = clamp(Math.round(Math.abs(dc) * 5), 5, 25);
     const why = up ? `Patch kau lebih bersih (crest lebih tinggi ${dc.toFixed(1)} dB).` : `Patch kau lebih padat/herot (crest lebih rendah ${(-dc).toFixed(1)} dB).`;
-    if (amp && amp.model === 98) add('AMP1', 'INPUT (gain NAM)', String(amp.vals[0]), String(clamp(amp.vals[0] + (up ? step : -step), 0, 100)), why);
-    else if (amp) add('AMP1', 'Gain', modelName(amp), up ? 'naikkan' : 'turunkan', why, 'Nama knob amp ini belum dipetakan.');
+    if (amp && isNam(amp.model)) add(an, 'INPUT (gain NAM)', String(amp.vals[0]), String(clamp(amp.vals[0] + (up ? step : -step), 0, 100)), why);
+    else if (amp) add(an, 'Gain', modelName(amp), up ? 'naikkan' : 'turunkan', why, 'Nama knob amp ini belum dipetakan.');
     const isDrive = efx && !EFX_NODRIVE.has(efx.model), en = efx ? 'EFX1 · ' + modelName(efx) : 'EFX1';
     const di = efx && known(efx) ? known(efx).indexOf('DRIVE') : -1;
     if (up) {
@@ -123,8 +131,8 @@ export function adviseKnobs(r, preset, sc) {
       if (Math.abs(dv) < 2) continue;
       const up = dv < 0, step = clamp(Math.round(Math.abs(dv) * 2.5), 3, 15);
       const why = `${knob === 'BASS' ? 'Bass' : knob === 'MIDDLE' ? 'Mid' : 'Treble/presence'} kau ${up ? 'kurang' : 'lebih'} ${Math.abs(dv).toFixed(1)} dB berbanding rujukan.`;
-      if (amp.model === 98) add('AMP1', knob, String(amp.vals[idx]), String(clamp(amp.vals[idx] + (up ? step : -step), 0, 100)), why);
-      else add('AMP1', knob, '—', up ? 'naikkan' : 'turunkan', why, 'Nama knob amp ini belum dipetakan.');
+      if (isNam(amp.model)) add(an, knob, String(amp.vals[idx]), String(clamp(amp.vals[idx] + (up ? step : -step), 0, 100)), why);
+      else add(an, knob, '—', up ? 'naikkan' : 'turunkan', why, 'Nama knob amp ini belum dipetakan.');
     }
   }
   return out;

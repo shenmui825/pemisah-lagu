@@ -388,7 +388,7 @@ function presetInfo() {
   const sc = T.preset.scenes[T.scene] || T.preset.scenes[0];
   const dly = sc.blocks.find(b => b.id === 7), amp = sc.blocks.find(b => b.id === 4);
   el.innerHTML = `Preset <b>${sc.name}</b> (${T.preset.file}) · S${T.scene + 1} · ♩=${sc.tempo}<br>${presetSummary(T.preset, sc)}` +
-    (amp ? `<br>Amp: ${modelName(amp, T.preset.nam)}` : '') + (dly ? ` · Delay: ${modelName(dly)}` : '') +
+    (amp ? `<br>Amp: ${modelName(amp, T.preset)}` : '') + (dly ? ` · Delay: ${modelName(dly)}` : '') +
     '<br><span class="t-warn" style="font-weight:600">Pastikan rakaman di bahagian 2 dibuat dengan preset dan scene ini.</span>';
 }
 $('#tPresetFile').addEventListener('change', async e => {
