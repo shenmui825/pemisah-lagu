@@ -108,6 +108,21 @@ ul.t-tips li{margin:5px 0}
 .t-kn td b{color:#ffb347}
 .t-kn .why{opacity:.75;font-size:12.5px}
 .t-knh{margin-top:16px;font-weight:800;font-size:15px}
+
+.pv-chain{display:flex;flex-wrap:wrap;gap:8px;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+.pv-b{position:relative;width:70px;height:56px;border-radius:11px;border:3px solid transparent;color:#111;font:800 12.5px 'Outfit',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:0;min-height:0}
+.pv-b small{font-size:10px;opacity:.75}
+.pv-b.off{filter:grayscale(1) brightness(.45);color:#eee}
+.pv-b.sel{border-color:#34d399;box-shadow:0 0 12px rgba(52,211,153,.55)}
+.pv-flag{position:absolute;top:-8px;right:-8px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#fff}
+.pv-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:10px}
+@media(max-width:820px){.pv-grid{grid-template-columns:1fr}}
+.pv-box,.pv-ed{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px}
+.pv-ed{margin-top:10px}.pv-ed input{width:64px;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px}
+.pv-bt{font-weight:800;margin-bottom:8px}
+.pv-knobs{display:flex;flex-wrap:wrap;gap:12px}
+.pv-k{width:88px;text-align:center}.pv-k svg{width:80px;height:80px}.pv-k b{display:block;font-size:12px}.pv-k small{display:block;font-size:11px;font-weight:700}
+.pv-row{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.pv-row:last-child{border:0}.pv-row i{font-style:normal;font-weight:900;width:18px;flex:none}
 </style>
 </head>
 <body>
@@ -210,6 +225,7 @@ ul.t-tips li{margin:5px 0}
           <input type="file" id="tPresetFile" accept=".mg50Preset,.mg50preset" hidden>
           <select id="tScene" aria-label="Scene preset" disabled><option value="0">S1</option><option value="1">S2</option><option value="2">S3</option></select></div>
         <div class="dim" id="tPresetInfo" style="margin-top:6px">Pilihan: muat preset yang kau guna masa rakam (eksport dari NUX Audio app). Cadangan akan ditukar kepada knob sebenar, contohnya DLY1 D.TIME 68 → 35.</div>
+        <div id="tPresetView" style="margin-top:10px"></div>
       </div>
     </div>
     <div class="card">
@@ -274,7 +290,7 @@ ul.t-tips li{margin:5px 0}
   <button data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fl" cx="12" cy="12" r="6.6"/><line x1="19.40" y1="12.00" x2="21.60" y2="12.00" stroke-width="3"/><line x1="17.23" y1="17.23" x2="18.79" y2="18.79" stroke-width="3"/><line x1="12.00" y1="19.40" x2="12.00" y2="21.60" stroke-width="3"/><line x1="6.77" y1="17.23" x2="5.21" y2="18.79" stroke-width="3"/><line x1="4.60" y1="12.00" x2="2.40" y2="12.00" stroke-width="3"/><line x1="6.77" y1="6.77" x2="5.21" y2="5.21" stroke-width="3"/><line x1="12.00" y1="4.60" x2="12.00" y2="2.40" stroke-width="3"/><line x1="17.23" y1="6.77" x2="18.79" y2="5.21" stroke-width="3"/><circle cx="12" cy="12" r="2.6"/></svg>Tetapan</button>
 </div></nav>
 <script src="lib/lame.min.js"></script>
-<script type="module" src="app.js?v=48"></script>
-<script type="module" src="tone.js?v=48"></script>
+<script type="module" src="app.js?v=49"></script>
+<script type="module" src="tone.js?v=49"></script>
 </body>
 </html>

@@ -1,6 +1,8 @@
 // Tab "Tone": banding tone patch multi-effect dengan rujukan (stem gitar StemJam, lagu penuh atau fail lain).
 import { analyzeAll, compareTone, BAND_EDGES } from './tone-dsp.js';
 import { parsePreset, adviseKnobs, modelName, presetSummary, BLK, chainChecks } from './mg50.js';
+import { createPatchView } from './patchview.js';
+const PV = createPatchView(document.getElementById('tPresetView'));
 
 const $ = s => document.querySelector(s);
 const SJ = () => window.stemjam || {};
@@ -395,10 +397,10 @@ function presetInfo() {
 }
 $('#tPresetFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { T.preset = parsePreset(await f.arrayBuffer(), f.name); T.scene = 0; $('#tScene').disabled = false; $('#tScene').value = '0'; presetInfo(); renderResult(); }
+  try { T.preset = parsePreset(await f.arrayBuffer(), f.name); T.scene = 0; $('#tScene').disabled = false; $('#tScene').value = '0'; presetInfo(); PV.set(T.preset, 0); renderResult(); }
   catch (err) { $('#tPresetInfo').innerHTML = '<span class="t-warn">Tak dapat baca preset: ' + err.message + '</span>'; }
 });
-$('#tScene').addEventListener('change', e => { T.scene = +e.target.value; presetInfo(); renderResult(); });
+$('#tScene').addEventListener('change', e => { T.scene = +e.target.value; presetInfo(); PV.scene(T.scene); renderResult(); });
 
 /* ---------- Mula ---------- */
 loadProfiles(); renderProfiles(); renderResult();

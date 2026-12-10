@@ -174,3 +174,21 @@ export function presetSummary(P, sc) {
   return sc.blocks.map(b => `${BLK[b.id] || '#' + b.id}1${b.on ? '' : ' (off)'}`).join(' → ');
 }
 export { known };
+/* Nama knob untuk paparan: nama yang dipetakan (null = nilai tersembunyi), atau P1..Pn sehingga nilai bukan sifar terakhir */
+export function paramNames(b) {
+  const k = known(b); if (k) return k;
+  let last = -1; b.vals.forEach((v, i) => { if (v) last = i; });
+  return b.vals.slice(0, Math.max(1, last + 1)).map((_, i) => 'P' + (i + 1));
+}
+export const isKnown = b => !!known(b);
+const POWER = { 0: 'EL84' };
+/* Teks kecil di bawah knob: ms untuk D.TIME Digi Delay, dB untuk 6-band EQ, nama tiub untuk POWER AMP */
+export function knobSub(b, i) {
+  const n = paramNames(b)[i];
+  if (b.id === 7 && b.model === 1 && i === 2) return dToMs(b.vals[i]) + ' ms';
+  if (b.id === 6 && b.model === 0) { const db = eqDb(b.vals[i]); return (db > 0 ? '+' : '') + db + ' dB'; }
+  if (b.id === 4 && n === 'POWER AMP') return POWER[b.vals[i]] || 'jenis #' + b.vals[i];
+  return '';
+}
+/* Kunci sasaran sama dengan Video Jamming (blok:model:indeks, semua NAM dikira model 98) */
+export const tgtKey = (b, i) => b.id + ':' + (b.id === 4 && isNam(b.model) ? 98 : b.model) + ':' + i;
