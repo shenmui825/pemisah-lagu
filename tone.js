@@ -106,18 +106,18 @@ function buildPeaks() {
 }
 function draw(playT) {
   const r = cv.getBoundingClientRect(), w = r.width, h = r.height; if (!w) return;
-  g.clearRect(0, 0, w, h); g.fillStyle = '#120e0a'; g.fillRect(0, 0, w, h);
-  if (!T.mono) { g.fillStyle = '#8fb0b0'; g.font = '14px system-ui'; g.fillText('Pilih sumber rujukan untuk lihat gelombang', 14, h / 2 + 5); return; }
+  g.clearRect(0, 0, w, h); g.fillStyle = '#06122b'; g.fillRect(0, 0, w, h);
+  if (!T.mono) { g.fillStyle = '#9aa6c8'; g.font = '14px system-ui'; g.fillText('Pilih sumber rujukan untuk lihat gelombang', 14, h / 2 + 5); return; }
   if (!T.peaks) buildPeaks();
   const D = dur(), mid = h / 2, xa = T.A / D * w, xb = T.B / D * w;
-  g.fillStyle = 'rgba(240,138,36,.22)'; g.fillRect(Math.min(xa, xb), 0, Math.abs(xb - xa), h);
-  g.strokeStyle = '#6b5340'; g.lineWidth = 1; g.beginPath();
+  g.fillStyle = 'rgba(245,179,1,.22)'; g.fillRect(Math.min(xa, xb), 0, Math.abs(xb - xa), h);
+  g.strokeStyle = '#33466f'; g.lineWidth = 1; g.beginPath();
   for (let px = 0; px < T.peaks.length / 2; px++) { g.moveTo(px + .5, mid + T.peaks[px * 2] * mid * .9); g.lineTo(px + .5, mid + T.peaks[px * 2 + 1] * mid * .9); }
   g.stroke();
-  g.strokeStyle = '#f08a24'; g.beginPath();
+  g.strokeStyle = '#f5b301'; g.beginPath();
   for (let px = Math.floor(Math.min(xa, xb)); px < Math.max(xa, xb) && px < T.peaks.length / 2; px++) { g.moveTo(px + .5, mid + T.peaks[px * 2] * mid * .9); g.lineTo(px + .5, mid + T.peaks[px * 2 + 1] * mid * .9); }
   g.stroke();
-  g.fillStyle = '#8fb0b0'; g.font = '11px system-ui';
+  g.fillStyle = '#9aa6c8'; g.font = '11px system-ui';
   for (let t = 0; t < D; t += 30) { const x = t / D * w; g.fillRect(x, h - 8, 1, 8); g.fillText(fmtT(t).slice(0, -2), x + 3, h - 10); }
   g.fillStyle = '#a3e635'; g.fillRect(xa - 1, 0, 2, h); g.fillRect(xb - 1, 0, 2, h);
   g.fillText('A', xa + 4, 12); g.fillText('B', xb + 4, 12);
@@ -342,7 +342,7 @@ function drawChart(bands) {
   const all = bands.ref.concat(bands.mine); let mn = Math.min(...all), mx = Math.max(...all);
   mn = Math.floor(mn / 5) * 5 - 5; mx = Math.ceil(mx / 5) * 5 + 5;
   const X = i => L + (w - L - Rr) * i / (BC.length - 1), Y = v => Tp + (h - Tp - B) * (1 - (v - mn) / (mx - mn));
-  q.clearRect(0, 0, w, h); q.font = '11px system-ui'; q.fillStyle = '#8fb0b0'; q.strokeStyle = '#27444a'; q.lineWidth = 1;
+  q.clearRect(0, 0, w, h); q.font = '11px system-ui'; q.fillStyle = '#9aa6c8'; q.strokeStyle = '#22386b'; q.lineWidth = 1;
   for (let v = mn; v <= mx; v += 10) { q.beginPath(); q.moveTo(L, Y(v)); q.lineTo(w - Rr, Y(v)); q.stroke(); q.fillText(v + '', 4, Y(v) + 4); }
   BC.forEach((f, i) => { q.fillText(f >= 1000 ? (f / 1000).toFixed(f < 2000 ? 1 : 0) + 'k' : f + '', X(i) - 8, h - 5); });
   const line = (arr, col) => { q.strokeStyle = col; q.lineWidth = 2.5; q.beginPath(); arr.forEach((v, i) => i ? q.lineTo(X(i), Y(v)) : q.moveTo(X(i), Y(v))); q.stroke(); };

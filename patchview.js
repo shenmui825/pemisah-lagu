@@ -29,7 +29,7 @@ function knob(v, name, chk, sub) {
   const pt = a => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
   const [x0, y0] = pt(a0), [x1, y1] = pt(ang), [x2, y2] = pt(a0 + sweep), big = (ang - a0) > 180 ? 1 : 0;
   const col = chk ? (chk.st === 'ok' ? '#34d399' : '#fb7185') : '#7fe0dc';
-  return `<div class="pv-k"><svg viewBox="0 0 86 86"><path d="M${x0} ${y0} A${r} ${r} 0 1 1 ${x2} ${y2}" fill="none" stroke="#4a3626" stroke-width="7" stroke-linecap="round"/>${v > 0 ? `<path d="M${x0} ${y0} A${r} ${r} 0 ${big} 1 ${x1} ${y1}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round"/>` : ''}<text x="43" y="50" text-anchor="middle" font-size="20" font-weight="800" fill="#f6ece2">${v}</text></svg><b>${name}</b>${sub ? `<small class="dim">${sub}</small>` : ''}${chk ? `<small style="color:${col}">${chk.st === 'ok' ? '✓ ' : '✗ '}${chk.t.min}–${chk.t.max}</small>` : ''}</div>`;
+  return `<div class="pv-k"><svg viewBox="0 0 86 86"><path d="M${x0} ${y0} A${r} ${r} 0 1 1 ${x2} ${y2}" fill="none" stroke="#22386b" stroke-width="7" stroke-linecap="round"/>${v > 0 ? `<path d="M${x0} ${y0} A${r} ${r} 0 ${big} 1 ${x1} ${y1}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round"/>` : ''}<text x="43" y="50" text-anchor="middle" font-size="20" font-weight="800" fill="#eef2ff">${v}</text></svg><b>${name}</b>${sub ? `<small class="dim">${sub}</small>` : ''}${chk ? `<small style="color:${col}">${chk.st === 'ok' ? '✓ ' : '✗ '}${chk.t.min}–${chk.t.max}</small>` : ''}</div>`;
 }
 
 export function createPatchView(root) {
@@ -60,7 +60,7 @@ export function createPatchView(root) {
         else { nBad++; rows.push(`<div class="pv-row"><i style="color:#fb7185">✗</i><span>${n} ${c.name} = <b>${c.v}</b> → ${c.st === 'lo' ? 'naikkan' : 'turunkan'} ke <b>${c.st === 'lo' ? c.t.min : c.t.max}</b> (sasaran ${c.t.min}–${c.t.max})</span></div>`); }
       });
     });
-    const cc = chainChecks(P, S).map(c => `<div class="pv-row"><i style="color:${c.lvl === 'warn' ? '#ffc27a' : '#7fe0dc'}">${c.lvl === 'warn' ? '⚠' : 'ℹ'}</i><span>${c.text}</span></div>`).join('');
+    const cc = chainChecks(P, S).map(c => `<div class="pv-row"><i style="color:${c.lvl === 'warn' ? '#f5b301' : '#7fe0dc'}">${c.lvl === 'warn' ? '⚠' : 'ℹ'}</i><span>${c.text}</span></div>`).join('');
     const res = cc + (rows.length ? `<div style="font-weight:800;margin:6px 0;color:${nBad ? '#fb7185' : '#34d399'}">${nBad ? nBad + ' knob belum ikut sasaran' : '✓ Semua knob ikut sasaran'}</div>` + rows.join('')
       : '<div class="dim">Belum ada sasaran julat. Tekan "Jadikan sasaran" pada preset yang bunyinya kau suka, atau "Ubah sasaran" untuk tetapkan sendiri.</div>');
     // editor sasaran
