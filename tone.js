@@ -87,11 +87,13 @@ document.addEventListener('stemjam:separated', () => { stopPlay(); refreshSource
 
 /* ---------- Gelombang dan pilihan A–B ---------- */
 const cv = $('#tWave'), g = cv.getContext('2d');
+let CW = 0, CH = 0, baseC = null, baseKey = '', lastPx = -1;
 function sizeCanvas() {
   const r = cv.getBoundingClientRect(); if (!r.width) return;
   const d = window.devicePixelRatio || 1;
+  CW = r.width; CH = r.height;
   cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
-  g.setTransform(d, 0, 0, d, 0, 0); T.peaks = null; draw();
+  g.setTransform(d, 0, 0, d, 0, 0); T.peaks = null; baseKey = ''; draw();
 }
 function buildPeaks() {
   const w = Math.floor(cv.getBoundingClientRect().width), x = T.mono, step = x.length / w;
@@ -104,8 +106,24 @@ function buildPeaks() {
   for (let i = 0; i < p.length; i++) p[i] /= big;
   T.peaks = p;
 }
+/* Gelombang + A-B dilukis sekali ke kanvas simpanan; semasa main hanya garis putih yang dilukis semula */
 function draw(playT) {
-  const r = cv.getBoundingClientRect(), w = r.width, h = r.height; if (!w) return;
+  if (!CW) { const r = cv.getBoundingClientRect(); if (!r.width) return; CW = r.width; CH = r.height; }
+  const D = T.mono ? dur() : 0, key = [CW, CH, T.A, T.B, !!T.mono, T.peaks ? T.peaks.length : 0, D].join('|');
+  if (key !== baseKey || !baseC) {
+    const d = window.devicePixelRatio || 1;
+    baseC = baseC || document.createElement('canvas'); baseC.width = cv.width; baseC.height = cv.height;
+    const bg = baseC.getContext('2d'); bg.setTransform(d, 0, 0, d, 0, 0);
+    drawBase(bg, CW, CH); baseKey = [CW, CH, T.A, T.B, !!T.mono, T.peaks ? T.peaks.length : 0, D].join('|'); lastPx = -1;
+  }
+  const px = playT != null && D ? Math.round(playT / D * CW) : -2;
+  if (px === lastPx && playT != null) return;
+  lastPx = px;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(baseC, 0, 0);
+  const d = window.devicePixelRatio || 1; g.setTransform(d, 0, 0, d, 0, 0);
+  if (playT != null && D) { g.fillStyle = '#fff'; g.fillRect(px - 1, 0, 2, CH); }
+}
+function drawBase(g, w, h) {
   g.clearRect(0, 0, w, h); g.fillStyle = '#06122b'; g.fillRect(0, 0, w, h);
   if (!T.mono) { g.fillStyle = '#9aa6c8'; g.font = '14px system-ui'; g.fillText('Pilih sumber rujukan untuk lihat gelombang', 14, h / 2 + 5); return; }
   if (!T.peaks) buildPeaks();
@@ -121,7 +139,6 @@ function draw(playT) {
   for (let t = 0; t < D; t += 30) { const x = t / D * w; g.fillRect(x, h - 8, 1, 8); g.fillText(fmtT(t).slice(0, -2), x + 3, h - 10); }
   g.fillStyle = '#a3e635'; g.fillRect(xa - 1, 0, 2, h); g.fillRect(xb - 1, 0, 2, h);
   g.fillText('A', xa + 4, 12); g.fillText('B', xb + 4, 12);
-  if (playT != null) { g.fillStyle = '#fff'; g.fillRect(playT / D * w - 1, 0, 2, h); }
 }
 function syncSel() {
   if (T.A > T.B) [T.A, T.B] = [T.B, T.A];
