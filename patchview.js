@@ -32,23 +32,51 @@ function knob(v, name, chk, sub) {
   return `<div class="pv-k"><svg viewBox="0 0 86 86"><path d="M${x0} ${y0} A${r} ${r} 0 1 1 ${x2} ${y2}" fill="none" stroke="#22386b" stroke-width="7" stroke-linecap="round"/>${v > 0 ? `<path d="M${x0} ${y0} A${r} ${r} 0 ${big} 1 ${x1} ${y1}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round"/>` : ''}<text x="43" y="50" text-anchor="middle" font-size="20" font-weight="800" fill="#eef2ff">${v}</text></svg><b>${name}</b>${sub ? `<small class="dim">${sub}</small>` : ''}${chk ? `<small style="color:${col}">${chk.st === 'ok' ? '✓ ' : '✗ '}${chk.t.min}–${chk.t.max}</small>` : ''}</div>`;
 }
 
+const BID = { GATE: 1, CMP: 2, EFX: 3, AMP: 4, IR: 5, EQ: 6, DLY: 7, RVB: 8, 'S/R': 9, WAH: 10, MOD: 11 };
+const blkIdOf = name => { const m = /^([A-Z/]+)1/.exec(name || ''); return m ? BID[m[1]] : null; };
+/* Status setiap blok berdasarkan rujukan tone (lagu): ✗ ada cadangan, ✓ diukur dan sepadan, ? belum boleh diukur */
+function audioStatus(S, A, P) {
+  if (!A) return null;
+  const st = {}, r = A.r, parts = r.parts || {};
+  const eq = S.blocks.find(b => b.id === 6), useEq = r.bands && eq && eq.on && eq.model === 0;
+  const covered = new Set();
+  if (r.bands) covered.add(useEq ? 6 : 4);
+  if (parts.gain) { covered.add(4); covered.add(3); }
+  if (parts.echo) covered.add(7);
+  if (parts.tail) { covered.add(8); }
+  covered.add(5); // IR disemak melalui semakan amp + cabinet
+  S.blocks.forEach(b => { st[b.id] = { s: covered.has(b.id) ? 'ok' : 'na', items: [] }; });
+  A.k.forEach(x => { const id = blkIdOf(x.blk); if (id && st[id]) { st[id].s = 'bad'; st[id].items.push(x); } else if (id === 7 || id === 8 || id === 3) { st[id] = { s: 'bad', items: [x] }; } });
+  chainChecks(P, S).forEach(c => { if (c.lvl !== 'warn') return; const id = /IR1/.test(c.text) && /Matikan|Hidupkan IR1/.test(c.text) ? 5 : 4; if (st[id]) { st[id].s = 'bad'; st[id].items.push({ knob: 'Rantai', from: '', to: '', why: c.text }); } });
+  return st;
+}
+
 export function createPatchView(root) {
-  let P = null, sc = 0, sel = null, editing = false;
+  let P = null, sc = 0, sel = null, editing = false, AUD = null;
   root.innerHTML = '';
   const render = () => {
     if (!P) { root.innerHTML = ''; return; }
     const S = P.scenes[sc] || P.scenes[0];
     if (sel === null || !S.blocks.find(b => b.id === sel)) sel = (S.blocks.find(b => b.id === 4) || S.blocks[0] || {}).id;
+    const AS = audioStatus(S, AUD, P);
     const chain = S.blocks.map(b => {
-      const ck = check(b), bad = ck.some(x => x.st !== 'ok');
-      return `<button class="pv-b ${b.on ? '' : 'off'} ${b.id === sel ? 'sel' : ''}" data-id="${b.id}" style="background:${COL[b.id] || '#999'}">${BLK[b.id] || '#' + b.id}1<small>${b.on ? 'ON' : 'OFF'}</small>${ck.length ? `<span class="pv-flag" style="background:${bad ? '#e11d48' : '#059669'}">${bad ? '✗' : '✓'}</span>` : ''}</button>`;
+      let flag = '';
+      if (AS) { const a = AS[b.id] || { s: 'na' }; flag = `<span class="pv-flag" style="background:${a.s === 'bad' ? '#e11d48' : a.s === 'ok' ? '#059669' : '#475569'}" title="${a.s === 'na' ? 'Belum boleh diukur dari bunyi' : ''}">${a.s === 'bad' ? '✗' : a.s === 'ok' ? '✓' : '?'}</span>`; }
+      else { const ck = check(b), bad = ck.some(x => x.st !== 'ok'); if (ck.length) flag = `<span class="pv-flag" style="background:${bad ? '#e11d48' : '#059669'}">${bad ? '✗' : '✓'}</span>`; }
+      return `<button class="pv-b ${b.on ? '' : 'off'} ${b.id === sel ? 'sel' : ''}" data-id="${b.id}" style="background:${COL[b.id] || '#999'}">${BLK[b.id] || '#' + b.id}1<small>${b.on ? 'ON' : 'OFF'}</small>${flag}</button>`;
     }).join('');
+    const legend = AS ? `<div class="dim" style="margin:-4px 0 8px;font-size:12.5px">Tanda ikut <b style="color:var(--acc)">rujukan tone (${AUD.name || 'lagu'})</b>: ✗ perlu ubah · ✓ sepadan · ? belum boleh diukur dari bunyi (gate, compressor, modulation)</div>`
+      : `<div class="dim" style="margin:-4px 0 8px;font-size:12.5px">Tanda ikut <b>sasaran julat preset</b>. Simpan profil rujukan dan buat rakaman di bahagian 1–2 untuk tanda ikut lagu.</div>`;
     const b = S.blocks.find(x => x.id === sel);
     let blk = '';
     if (b) {
       const ck = check(b);
       blk = `<div class="pv-bt">${BLK[b.id] || '#' + b.id}1 · ${modelName(b, P)} · <span style="color:${b.on ? '#34d399' : '#fb7185'}">${b.on ? 'ON' : 'OFF'}</span>${isKnown(b) ? '' : ' <span class="dim">(nama knob model ini belum dipetakan)</span>'}</div>
         <div class="pv-knobs">${paramNames(b).map((nm, i) => nm ? knob(b.vals[i], nm, ck.find(x => x.i === i), knobSub(b, i)) : '').join('')}</div>`;
+      if (AS) { const a = AS[b.id] || { s: 'na', items: [] };
+        blk += `<div class="pv-bt" style="margin-top:10px">Ikut rujukan tone</div>` + (a.s === 'bad' ? a.items.map(x => `<div class="pv-row"><i style="color:#fb7185">✗</i><span>${x.knob}${x.from !== '' ? ': ' + x.from + ' → <b>' + x.to + '</b>' : ''}<br><span class="dim">${x.why}</span></span></div>`).join('')
+          : a.s === 'ok' ? '<div class="pv-row"><i style="color:#34d399">✓</i><span>Sepadan dengan rujukan untuk aspek yang diukur.</span></div>'
+          : '<div class="pv-row"><i style="color:#9aa6c8">?</i><span class="dim">Blok ini belum boleh dinilai dari bunyi lagu. Guna sasaran julat atau telinga kau.</span></div>'); }
     }
     // keputusan sasaran
     const rows = []; let nBad = 0;
@@ -73,7 +101,7 @@ export function createPatchView(root) {
       }));
       ed = `<div class="pv-ed"><div class="pv-bt">Sasaran julat (kosongkan untuk tidak disemak)</div><table class="t-kn"><tr><th>Blok</th><th>Knob</th><th>Sekarang</th><th>Min</th><th>Maks</th></tr>${tr.join('')}</table><div class="row" style="margin-top:8px"><button data-act="clear">Padam semua sasaran</button></div></div>`;
     }
-    root.innerHTML = `<div class="pv-chain">${chain}</div>
+    root.innerHTML = `<div class="pv-chain">${chain}</div>${legend}
       <div class="pv-grid"><div class="pv-box">${blk}</div>
       <div class="pv-box"><div class="pv-bt">Semakan preset · S${sc + 1}</div>${res}
         <div class="row" style="margin-top:10px"><button data-act="set">🎯 Jadikan sasaran (±5)</button><button data-act="edit">${editing ? 'Tutup' : '✎ Ubah'} sasaran</button></div></div></div>${ed}`;
@@ -97,6 +125,7 @@ export function createPatchView(root) {
   };
   return {
     set(preset, scene) { P = preset; sc = scene || 0; sel = null; render(); },
+    audio(a) { AUD = a; render(); },
     scene(s) { sc = s; render(); }
   };
 }

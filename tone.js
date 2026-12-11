@@ -369,7 +369,7 @@ const lab = s => s >= 85 ? ['Sangat dekat', '#2dd4bf'] : s >= 70 ? ['Hampir', '#
 function renderResult() {
   const el = $('#tResult'), p = active();
   if (!p) { el.innerHTML = '<div class="t-empty">Simpan satu profil rujukan di bahagian 1 dahulu.</div>'; return; }
-  if (!T.mine) { el.innerHTML = '<div class="t-empty">Buat satu rakaman patch (bahagian 2) untuk lihat skor.</div>'; return; }
+  if (!T.mine) { try { PV.audio(null); } catch (e) {} el.innerHTML = '<div class="t-empty">Buat satu rakaman patch (bahagian 2) untuk lihat skor.</div>'; return; }
   const r = compareTone(p.features, T.mine);
   const [lt, lc] = lab(r.score == null ? 0 : r.score);
   const pt = (name, v, sub) => `<div class="t-part">${name}<b>${v == null ? '—' : Math.round(v)}</b>${sub || ''}</div>`;
@@ -396,6 +396,7 @@ function knobHtml(r) {
   if (!T.preset) return '<div class="dim" style="margin-top:8px">Muat preset MG-50 di bahagian 2 untuk dapat cadangan knob sebenar.</div>';
   const sc = T.preset.scenes[T.scene] || T.preset.scenes[0];
   const k = adviseKnobs(r, T.preset, sc);
+  try { PV.audio({ r, k, name: (active() || {}).name }); } catch (e) {}
   const cc = chainChecks(T.preset, sc).map(c => `<div class="${c.lvl === 'warn' ? 't-warn' : 'dim'}" style="margin-top:6px;font-weight:600">${c.lvl === 'warn' ? '⚠ ' : 'ℹ '}${c.text}</div>`).join('');
   const head = `<div class="t-knh">Cadangan knob untuk <span style="color:#7fe0dc">${sc.name || 'preset'}</span> (S${T.scene + 1})</div>` + cc;
   if (!k.length) return head + '<div class="dim" style="margin-top:6px">Tiada perubahan knob dicadangkan. Patch ini sudah dekat dengan rujukan untuk aspek yang dapat diukur.</div>';
